@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+/* @plugin '@tailwindcss/forms'; */
+@plugin '@tailwindcss/typography';
+@plugin "daisyui" {
+	themes:
+		light --default,
+		dark --prefersdark;
+}
+/* .ql-editor ol,
+ .ql-editor ul {
+   list-style: none !important;
+   padding-left: 0;
+ }
+ 
+ .ql-editor li {
+   list-style-type: none !important;
+ }
+  */

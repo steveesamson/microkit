@@ -1,0 +1,364 @@
+<script>
+	import Demo from './demo.svelte';
+	import MediaDemo from './media-demo.svelte';
+</script>
+
+<svelte:head>
+
+<title>microkit</title>
+<meta property="og:type" content="website" />
+<meta property="og:title" content="microkit" />
+</svelte:head>
+
+# microkit
+
+Svelte 5 forms with less wiring. `ukit()`, the package's default export, takes the same options as [`@steveesamson/microform`](https://steveesamson.github.io/microform) and returns ready-made field components already wired to the form. Each draws its own label, error and hint, so you write no `use:form`, `bind:values` or `{#if errors.x}`. They're styled with Tailwind CSS and daisyUI.
+
+## Install
+
+```bash
+pnpm add @steveesamson/microform @steveesamson/microkit
+```
+
+The components are styled with Tailwind CSS v4 and daisyUI 5, which your app provides. In your app's CSS, load both and point Tailwind at the kit so it generates the classes the components use:
+
+```css
+@import 'tailwindcss';
+@plugin 'daisyui';
+@source '../node_modules/@steveesamson/microkit/dist';
+```
+
+Adjust the `@source` path to where your CSS file sits. `RichEditor` brings its own editor styles.
+
+## Use
+
+```svelte
+<script lang="ts">
+	import ukit from '@steveesamson/microkit';
+	import type { FormSubmitData } from '@steveesamson/microform';
+	import Envelope from '@steveesamson/microkit/icons/envelope.svelte';
+	import CheckmarkCircled from '@steveesamson/microkit/icons/checkmark-circled.svelte';
+
+	const { Form, Input, Select, FormButtons, values } = ukit({
+		data: { email: '', country: '' }
+	});
+	const countries = [
+		{ name: 'Nigeria', code: 'NG' },
+		{ name: 'Ghana', code: 'GH' }
+	];
+	const save = ({ data, files }: FormSubmitData) => console.log(data, files);
+</script>
+
+<Form onsubmit={save}>
+	<Input
+		name="email"
+		iconBefore={{ Icon: Envelope, label: 'email', presentation: true }}
+		validations={['required', 'email']}
+	/>
+	<Select name="country" items={countries} labelKey="name" valueKey="code" />
+	<FormButtons Icon={CheckmarkCircled} label="Save" />
+</Form>
+```
+
+- Fields inside `<Form>` need no `form`, `values` or `errors`.
+- `name` must be a key of `data`, so a typo is a type error. `labelKey` and `valueKey` must be keys of the items.
+- `FormButtons` enables submit when the form is valid, and Cancel resets the form. Pass `ok` or `oncancel` to change that.
+- `values` and `errors` come back read-only, for showing or hiding parts of the form: `{#if values.newsletter}`. `sanity`, `reset` and `files` (the media list) come back too, and `field`, the raw `form` action, for a custom input inside `<Form>`.
+- Call `ukit()` at the top level of a component's `<script>`, once per component. It shares the form with its fields through Svelte's context, so a second form goes in a component of its own.
+
+### When the data isn't known upfront
+
+**The fields come from a schema.** Leave out `data`: `name` then takes any string, and each field adds itself to `values` when it mounts.
+
+```svelte
+<script lang="ts">
+	const { Form, Input } = ukit();
+</script>
+
+<Form onsubmit={save}>
+	{#each schema.fields as field (field.name)}
+		<Input name={field.name} type={field.type} />
+	{/each}
+</Form>
+```
+
+**The values arrive before the form is shown.** Load them first, then give them to a component that calls `ukit()`:
+
+```svelte
+<!-- EditUser.svelte -->
+<script lang="ts">
+	let { user } = $props();
+	const { Form, Input } = ukit({ data: user });
+</script>
+
+<!-- +page.svelte -->
+{#await loadUser(id) then user}
+	<EditUser {user} />
+{/await}
+```
+
+**The values arrive after the form is shown.** Pass them to `reset`. It makes them the form's starting data and writes them into the fields, and later resets, such as Cancel, come back to them:
+
+```svelte
+<script lang="ts">
+	const { Form, Input, reset } = ukit({ data: { name: '', email: '' } });
+	loadUser(id).then((user) => reset(user));
+</script>
+```
+
+The [demo](kit) is a full form built this way.
+
+## Try it
+
+The form below is one `ukit()` form with every field in it. Fill it in and submit to see the values the form collects.
+
+<Demo />
+
+## Common props
+
+The field components share these props:
+
+| Prop          | Type          | Default     | Description                                                                                     |
+| ------------- | ------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| `name`        | `string`      | required    | The key the value is stored under in `values`. Must be a key of `data` when you gave `data`.    |
+| `label`       | `string`      | from `name` | Text above the field. Without it, `name` is turned into a label.                                |
+| `labeless`    | `boolean`     | `false`     | Hide the label.                                                                                 |
+| `subText`     | `string`      | none        | Hint text under the field.                                                                      |
+| `validations` | `Validator[]` | `[]`        | Rules such as `'required'`, `'email'` or `'maxlen:50'`. A `required` field gets a red asterisk. |
+| `value`       | `string`      | none        | Starting value, written to `values` when the field mounts.                                      |
+| `class`       | `ClassValue`  | none        | Extra classes for the field element.                                                            |
+
+Each field comes from `ukit()` and goes inside its `<Form>`. The examples below leave out the `ukit()` call:
+
+```svelte
+<script lang="ts">
+	const { Form, Input, Select, Textarea, FormButtons } = ukit({ data: { email: '', country: '' } });
+</script>
+```
+
+The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog` and `Prompt`, are named exports of `@steveesamson/microkit`. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
+
+## Input
+
+One component for every kind of `<input>`. `type` picks the field, and the props it takes:
+
+- left out, or `text`, `email`, `number`, `date`, `time`, `tel`, `url`, `color` or `range`: a text-like field
+- `password`: a password field with a show/hide toggle
+- `file`: a drop area that also opens the file picker when clicked. Pass `accept` and `multiple` as on any file input; dropped files are checked against `accept` too. The drop area's text names what `accept` asks for and how many, e.g. "Drop a document here" for `accept=".pdf,.docx"` or "Drop images here" for `accept="image/*" multiple`; mixed or unknown types say "file". `placeholder` replaces it. Under that text, the drop area lists what `accept` allows: ".pdf, .docx". While files are dragged over it, its border turns red if none of them would be accepted. Each file goes into `values.media`, which then shows as a list in place of the drop area, with a button to remove each one. The value is the files' names, and the files come to submit in `files`.
+- `hidden`: a hidden value
+- `radio`: one choice from a group
+- `checkbox`: several choices from a group
+
+The props are typed by `type`, so your editor only suggests the ones that apply: `items` is required for `radio` and `checkbox`, and `labelKey` and `valueKey` must be keys of your items.
+
+| Prop           | Type            | Default  | Description                                                                  |
+| -------------- | --------------- | -------- | ---------------------------------------------------------------------------- |
+| `type`         | `TextInputType` | `'text'` | `text`, `email`, `number`, `date`, `time`, `tel`, `url`, `color` or `range`. |
+| `placeholder`  | `string`        | `''`     | Placeholder text.                                                            |
+| `iconBefore`   | `IconType`      | none     | Icon at the start of the field.                                              |
+| `iconAfter`    | `IconType`      | none     | Icon at the end of the field.                                                |
+| `oniconBefore` | `() => void`    | none     | Turns `iconBefore` into a button.                                            |
+| `oniconAfter`  | `() => void`    | none     | Turns `iconAfter` into a button.                                             |
+
+Any other attribute, such as `min`, `max`, `step` or `oninput`, goes onto the `<input>`. The component also exposes `reset()`, which clears the input. Get it with `bind:this`.
+
+```svelte
+<Input
+	name="email"
+	label="Email"
+	iconBefore={{ Icon: Envelope, label: 'email', presentation: true }}
+	validations={['required', 'email']}
+/>
+<Input name="password" type="password" validations={['required', 'minlen:8']} />
+```
+
+An `IconType` is `{ Icon, label, size?, class?, disable?, presentation? }`. `Icon` is any icon component, such as those under `@steveesamson/microkit/icons/`. Set `presentation: true` for a decorative icon, or `disable: true` to grey out an icon button.
+
+### Radio groups
+
+`type="radio"`. One choice from a group, drawn inside a bordered box. The value is the chosen item's value.
+
+| Prop       | Type                 | Default   | Description                                        |
+| ---------- | -------------------- | --------- | -------------------------------------------------- |
+| `items`    | `T[]`                | required  | The choices: any objects.                          |
+| `labelKey` | `keyof T`            | `'label'` | Item key shown next to each radio.                 |
+| `valueKey` | `keyof T`            | `'value'` | Item key used as the value. Values must be unique. |
+| `value`    | `string`             | none      | The choice selected at start.                      |
+| `inline`   | `boolean`            | `false`   | Lay the choices out in a row.                      |
+| `onchange` | `(e: Event) => void` | none      | Called when the choice changes.                    |
+
+```svelte
+<Input type="radio" name="beverage" items={beverages} inline validations={['required']} />
+```
+
+### Checkbox groups
+
+`type="checkbox"`. Several choices from a group. The value is the checked values joined by commas, e.g. `'jrice,pando'`.
+
+| Prop       | Type                 | Default   | Description                                                |
+| ---------- | -------------------- | --------- | ---------------------------------------------------------- |
+| `items`    | `T[]`                | required  | The choices: any objects.                                  |
+| `labelKey` | `keyof T`            | `'label'` | Item key shown next to each checkbox.                      |
+| `valueKey` | `keyof T`            | `'value'` | Item key used as the value. Values must be unique.         |
+| `value`    | `string \| string[]` | none      | Checked at start: `'jrice,pando'` or `['jrice', 'pando']`. |
+| `inline`   | `boolean`            | `false`   | Lay the choices out in a row.                              |
+| `onchange` | `(e: Event) => void` | none      | Called when a choice is checked or unchecked.              |
+
+```svelte
+<Input type="checkbox" name="favfoods" items={foods} inline />
+```
+
+## Textarea
+
+A multi-line text field.
+
+| Prop          | Type                         | Default | Description       |
+| ------------- | ---------------------------- | ------- | ----------------- |
+| `rows`        | `number`                     | `6`     | Visible rows.     |
+| `placeholder` | `string`                     | `''`    | Placeholder text. |
+| `onkeydown`   | `(e: KeyboardEvent) => void` | none    | Key handler.      |
+
+```svelte
+<Textarea name="comment" rows={3} validations={['maxlen:200']} />
+```
+
+## Select
+
+A dropdown built from a list of items.
+
+| Prop          | Type       | Default   | Description                                               |
+| ------------- | ---------- | --------- | --------------------------------------------------------- |
+| `items`       | `Params[]` | `[]`      | The options.                                              |
+| `labelKey`    | `string`   | `'label'` | Item key shown as the option text.                        |
+| `valueKey`    | `string`   | `'value'` | Item key used as the option value. Values must be unique. |
+| `placeholder` | `string`   | `''`      | Text of the empty first option.                           |
+
+```svelte
+<Select
+	name="country"
+	items={[
+		{ name: 'Nigeria', code: 'NG' },
+		{ name: 'Ghana', code: 'GH' }
+	]}
+	labelKey="name"
+	valueKey="code"
+	placeholder="Pick a country"
+/>
+```
+
+## RichText
+
+A content-editable field that grows with its text and stores HTML.
+
+| Prop          | Type     | Default | Description                     |
+| ------------- | -------- | ------- | ------------------------------- |
+| `placeholder` | `string` | `''`    | Shown while the field is empty. |
+
+```svelte
+<RichText name="bio" placeholder="A line or two about you" />
+```
+
+## ReadOnly
+
+Shows a value as plain text in the same layout as the other fields. It isn't connected to the form: its value isn't collected, and its `name` needn't be a key of `data`.
+
+```svelte
+<ReadOnly name="member_id" label="Member ID" value="MF-00042" />
+```
+
+## RichEditor
+
+A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name`, the Quill delta as JSON under `` `${name}_json` ``, and the media picked from the device under `` `${name}_media` ``.
+
+| Prop          | Type          | Default | Description                                                                                                                                                        |
+| ------------- | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tools`       | `Tool[]`      | `[]`    | Extra toolbar buttons, e.g. `{ type: 'image', multiple: true }`. `type` is `image`, `video`, `document` or `code`. `multiple` lets that dialog take several items. |
+| `placeholder` | `string`      | `''`    | Shown while the editor is empty.                                                                                                                                   |
+| `toolBarEl`   | `HTMLElement` | none    | Use this element as the toolbar instead of the built-in one.                                                                                                       |
+| `onchange`    | `() => void`  | none    | Called after every change.                                                                                                                                         |
+
+```svelte
+<RichEditor
+	name="article"
+	tools={[
+		{ type: 'image', multiple: true },
+		{ type: 'video' },
+		{ type: 'document' },
+		{ type: 'code' }
+	]}
+	validations={['required']}
+/>
+```
+
+## FormButtons
+
+A Cancel button and a submit button. The submit button is disabled until the form is valid, and shows a spinner while `busy`. Cancel resets the form.
+
+| Prop       | Type                 | Default     | Description                                                                                            |
+| ---------- | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| `label`    | `string`             | required    | Submit button text.                                                                                    |
+| `Icon`     | `Component`          | required    | Submit button icon.                                                                                    |
+| `ok`       | `boolean`            | `sanity.ok` | Enables the submit button. Defaults to the form being valid.                                           |
+| `busy`     | `boolean`            | `false`     | Show the spinner instead of the submit button.                                                         |
+| `busyText` | `string`             | `'Busy...'` | Text next to the spinner.                                                                              |
+| `oncancel` | `() => void`         | `reset`     | Cancel button handler. Defaults to resetting the form.                                                 |
+| `onsubmit` | `(e: Event) => void` | none        | Without it, the submit button submits the form. With it, the button is a plain button that calls this. |
+
+```svelte
+<FormButtons label="Save" Icon={CheckmarkCircled} busy={saving} />
+```
+
+## Media forms
+
+`image-form.svelte`, `video-form.svelte` and `document-form.svelte` collect media for an embed. Each runs its own `microform` and has a list of what was added. Items can be added from a URL or from the device, and each can be removed (with a confirmation). The rich editor's dialogs use these forms.
+
+The three share these props:
+
+| Prop            | Type                     | Default     | Description                                                                                  |
+| --------------- | ------------------------ | ----------- | -------------------------------------------------------------------------------------------- |
+| `onsubmit`      | `(data: Params) => void` | required    | Gets `{ id, caption, media, files }`.                                                        |
+| `oncancel`      | `() => void`             | required    | Cancel button handler.                                                                       |
+| `multiple`      | `boolean`                | `false`     | Allow several items. Without it, the inputs hide once one item is added.                     |
+| `caption`       | `boolean`                | `false`     | Show a caption field once something is added.                                                |
+| `actionLabel`   | `string`                 | `'Insert'`  | Submit button text (`'Attach'` for documents).                                               |
+| `defaultValues` | `Params`                 | source: URL | Starting values. `type` picks the source, `'url'` or `'file'` (documents start on `'file'`). |
+
+Each item in `media` is `{ url, type, kind, fileType, fileName? }`, and each appears once. `type` is `'url'` or `'file'`. A device file's `url` is a local `blob:` preview. `files` holds those device files, still to be uploaded, each once. Match a file to its media item by `fileName`.
+
+### ImageForm
+
+Accepts `.png`, `.jpg`, `.jpeg`, `.bmp` and `.gif` up to 3 MB.
+
+<MediaDemo kind="image" />
+
+```svelte
+<ImageForm multiple caption onsubmit={insert} oncancel={close} />
+```
+
+### VideoForm
+
+Takes links from supported video sites (e.g. YouTube, Vimeo, TikTok). Other links are rejected with "Unsupported video link".
+
+| Prop          | Type      | Default | Description                                                                                                     |
+| ------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `allowUpload` | `boolean` | `false` | Also offer "From Device". Device videos can be `.mp4`, `.webm`, `.mov`, `.avi`, `.wmv` or `.mkv`, up to 1.5 GB. |
+
+<MediaDemo kind="video" />
+
+```svelte
+<VideoForm allowUpload caption onsubmit={insert} oncancel={close} />
+```
+
+### DocumentForm
+
+Accepts `.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.txt`, `.csv`, `.conf` and `.properties` up to 3 MB. Each document in the list shows an icon for its file type.
+
+| Prop   | Type     | Default                                      | Description                                                  |
+| ------ | -------- | -------------------------------------------- | ------------------------------------------------------------ |
+| `hint` | `string` | `'Drop a document here, or click to choose'` | Drop area text (`'Drop documents here, …'` when `multiple`). |
+
+<MediaDemo kind="document" />
+
+```svelte
+<DocumentForm multiple caption onsubmit={attach} oncancel={close} />
+```

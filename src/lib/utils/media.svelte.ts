@@ -1,0 +1,462 @@
+import type { ClickData, EmbedableMedia } from '$lib/types.js';
+import { readEmbed } from './quill/embed-data.js';
+import { attachCloseButton } from './quill/closeButton.js';
+import basename from './basename.js';
+import _ext from './file-extension.js';
+import { icon } from './quill/FileIcon.js';
+
+export const DefaultPoster = '/assets/totstream_poster.png';
+
+export type LazyImage = {
+	src?: string;
+	alt: string;
+	onloaded?: () => void;
+	retainOnError?: boolean;
+};
+// export const lazyimage = (node: HTMLElement, attrs: LazyImage) => {
+
+// 	let oldInner = '';
+// 	let im: HTMLImageElement;
+// 	const imageViewer = useEvents('imageViewer');
+// 	const imageFailed = () => {
+// 		const { retainOnError = false } = attrs;
+// 		if (retainOnError) {
+// 			node.innerHTML = oldInner;
+// 		} else {
+// 			node.parentNode?.removeChild(node);
+// 		}
+// 	};
+// 	const imageClicked = (e) => {
+// 		e.preventDefault();
+// 		e.stopPropagation();
+// 		imageViewer.value = { ...attrs };
+// 	};
+// 	const imageLoaded = (e) => {
+// 		node.innerHTML = ``;
+// 		node.appendChild(im);
+// 		if (attrs.onloaded) {
+// 			attrs.onloaded();
+// 		}
+// 		im.style.pointerEvents = 'auto';
+// 		im.style.cursor = 'pointer';
+// 		im.style.objectFit = 'contain';
+// 		aspectRatio(im, node);
+// 		im.addEventListener('click', imageClicked, false);
+// 	};
+
+// 	const loadSource = () => {
+// 		if (!attrs) return;
+// 		const { src, alt = '' } = attrs;
+
+// 		if (!src) return;
+// 		im = new Image();
+// 		oldInner = node.innerHTML;
+// 		im.addEventListener('load', imageLoaded, false);
+// 		im.addEventListener('error', imageFailed, false);
+// 		im.src = src.trim();
+// 		im.alt = alt;
+// 	};
+
+// 	// loadSource();
+
+// 	$effect(() => {
+// 		loadSource();
+// 		return () => {
+// 			if (!im) return;
+// 			im.removeEventListener('load', imageLoaded, false);
+// 			im.removeEventListener('error', imageFailed, false);
+// 		};
+// 	});
+// };
+
+// Call the function with your image endpoint URL
+
+export type TVideoDetail = {
+	vid: string | undefined;
+	type: string | undefined;
+	allow?: string;
+};
+export const getVideoId = (link: string): TVideoDetail => {
+	link = link.replace(/https?:\/\//g, '').replace(/watch\?v=/g, '');
+	const [withParams] = link.split(/&/);
+	const [url] = withParams.split(/\?/);
+	const [domain, ...rest] = url.split(/\//);
+
+	let vid = undefined,
+		type = undefined,
+		allow = '';
+	switch (domain) {
+		case 'www.youtube.com':
+		case 'm.youtube.com':
+		case 'youtu.be':
+			type = 'yt';
+			// allow = 'accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+			allow = 'clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+			if (rest.includes('shorts')) {
+				vid = rest[1];
+			} else {
+				vid = rest[0];
+			}
+			break;
+		case 'www.vimeo.com':
+		case 'vimeo.com':
+			type = 'vm';
+			allow = 'fullscreen; picture-in-picture;';
+			vid = rest[0];
+			break;
+		case 'www.tiktok.com':
+		case 'tiktok.com':
+			type = 'tt';
+			vid = rest[2];
+	}
+
+	return { vid, type, allow };
+};
+
+export const getVideoURL = ({ type, vid }: TVideoDetail): string | undefined => {
+	//videoData = {type, vid}
+	// ? `http://www.youtube.com/embed/${vid}?enablejsapi=1&rel=0&showinfo=0&origin=http://${window.location.hostname}:${window.location.port}`
+
+	switch (type) {
+		case 'yt':
+			return `https://www.youtube.com/embed/${vid}?enablejsapi=1&rel=0&showinfo=0`;
+		case 'vm':
+			return `https://player.vimeo.com/video/${vid}?api=1&autoplay=0&loop=1&title=0&byline=0&portrait=0`;
+		case 'tt':
+			return `https://www.tiktok.com/embed/v2/${vid}?lang=en-GB`;
+	}
+};
+
+export const gravatar = (avatar: string) => `https://www.gravatar.com/avatar/${avatar}?d=404`;
+
+export const getPoster = async ({ type, vid }: TVideoDetail): Promise<string | undefined> => {
+	switch (type) {
+		case 'yt':
+			return `https://img.youtube.com/vi/${vid}/mqdefault.jpg`;
+		case 'vm':
+			try {
+				const result = await fetch(`http://vimeo.com/api/v2/video/${vid}.json`);
+				const data = await result.json();
+				const [only] = data;
+				// console.log(only);
+				return only.thumbnail_small;
+			} catch {
+				return 'no_thumbnail';
+			}
+	}
+};
+
+// export const loadVideo = async (mediaData: { source: string[]; }, player: HTMLVideoElement) => {
+// 	const mediaStore = useStore('media');
+// 	if (!mediaData.source) {
+// 		return false;
+// 	}
+// 	const { source: [url] } = mediaData;
+// 	const [_, media, visibility, bucket, name] = url.split(/\//);
+
+// 	if (!visibility || !bucket || !name) {
+// 		console.log("Error: no proper params")
+// 		return false;
+// 	}
+
+// 	const { error, data: token } = await mediaStore.post('/resource', { visibility, key: `${bucket}/${name}` });
+// 	if (error) {
+// 		return false;
+// 	}
+// 	if (token) {
+// 		player.src = `/media/video/${token}`;
+// 		player.addEventListener("contextmenu", (e) => {
+// 			e.preventDefault(); // Prevents the default right-click context menu from appearing
+// 		});
+// 		return true;
+// 	}
+
+// 	return false;
+// }
+
+export const getSource = async (
+	file: File
+): Promise<{ src?: string; fileType?: string; error?: string }> => {
+	return new Promise((resolve) => {
+		const [type, fileType] = file.type.split('/');
+		if (['image', 'video'].includes(type)) {
+			resolve({ src: URL.createObjectURL(file) });
+		} else {
+			resolve({ src: URL.createObjectURL(file), fileType });
+		}
+	});
+};
+export const aspectRatio = (img: HTMLImageElement, container?: HTMLElement) => {
+	const width = img.width;
+	const height = img.height;
+	const ratio = width / height;
+	img.style.aspectRatio = `${ratio}`;
+	if (container) {
+		container.style.aspectRatio = `${ratio}`;
+	}
+	// return ratio;
+	// if (ratio === 1) {
+	// 	return 'square';
+	// } else if (ratio > 1) {
+	// 	return 'portrait';
+	// } else {
+	// 	return 'landscape';
+	// }
+};
+
+export const sizeFitImage = (img: HTMLImageElement, maxWidth: number, maxHeight: number) => {
+	const ratio = Math.min(1, maxWidth / img.naturalWidth, maxHeight / img.naturalHeight);
+	img.style.width = img.naturalWidth * ratio + 'px';
+	img.style.height = img.naturalHeight * ratio + 'px';
+};
+
+export const videoIsSupported = (link: string) => {
+	link = link.replace(/https?:\/\//g, '').replace(/watch\?v=/g, '');
+	const [withParams] = link.split(/&/);
+	const [url] = withParams.split(/\?/);
+	const [domain] = url.split(/\//);
+	return (
+		!!domain &&
+		[
+			'www.youtube.com',
+			'm.youtube.com',
+			'youtu.be',
+			'www.vimeo.com',
+			'vimeo.com',
+			'www.tiktok.com',
+			'tiktok.com'
+		].includes(domain.toLowerCase())
+	);
+};
+
+export const updateAccessibility = (imgUrl: string, container: HTMLElement) => {
+	container.style.backgroundImage = `url('${imgUrl}')`;
+	// Ensure the background is visible (e.g., set to 'cover') if necessary
+	container.style.backgroundSize = 'cover';
+	container.style.backgroundPosition = 'center center';
+
+	const img = new Image();
+	img.crossOrigin = 'Anonymous';
+	img.src = imgUrl;
+
+	img.onload = () => {
+		const canvas = document.createElement('canvas');
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+		// Analyze a 1x1 version of the image for average brightness
+		ctx.drawImage(img, 0, 0, 1, 1);
+		const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+
+		// WCAG Luminance formula
+		const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+		const stats = container.querySelector('.stats') as HTMLElement;
+
+		if (lum > 0.5) {
+			// Light image: Use black text on a light-tinted overlay
+			container.style.color = 'var(--gray-9)';
+			container.style.textShadow = '1px 1px 1px var(--gray-1)';
+			stats.style.backgroundColor = 'rgba(255, 255, 255, 0.35)';
+		} else {
+			// Dark image: Use white text on a dark-tinted overlay
+			container.style.color = 'var(--gray-3)';
+			container.style.textShadow = '1px 1px 1px var(--gray-10)';
+			stats.style.backgroundColor = 'rgba(0, 0, 0, 0.35)';
+		}
+	};
+};
+
+// export const uploadMedia = async (files: File[], media?: FormMedia): Promise<{ source?: any[]; error?: string; }> => {
+// 	if (!media) {
+// 		return { error: 'There was no media information.' };
+// 	}
+// 	const { storeName, ...rest } = media;
+// 	const store = useStore(storeName);
+
+// 	const promises = [];
+// 	for (let file of files) {
+// 		const data = new FormData();
+// 		data.append(`file`, file);
+// 		data.append(`mediaType`, 'image');
+// 		for (let [key, value] of Object.entries(rest)) {
+// 			data.append(key, value);
+// 		}
+// 		promises.push(store.upload(data));
+// 	}
+// 	const error = { error: 'Error while uploading images. Retry please.' };
+// 	try {
+// 		const uploadResult = await Promise.all(promises);
+// 		const valids = uploadResult.filter((n) => !!n);
+// 		if (valids.length > 0) {
+// 			const source = valids.map(({ data }) => data);
+// 			return { source }
+// 		} else {
+// 			return error;
+// 		}
+// 	} catch (err) {
+// 		console.log(err);
+// 		return error;
+// 	}
+// }
+export const previewMedia = async (files: File[]) => {
+	const source: string[] = [];
+	const nameKeys: Record<string, string> = {};
+	for (const file of files) {
+		const name = file.name;
+		const { src, fileType } = await getSource(file);
+		if (src) {
+			if (fileType) {
+				source.push(`${src}||${name}`);
+			} else {
+				source.push(src);
+			}
+			nameKeys[name] = src;
+		}
+	}
+	return { source, nameKeys };
+};
+
+export const removeNode = (node: HTMLElement) => {
+	node.parentElement?.removeChild(node);
+};
+
+const hydrateImage = (node: HTMLElement, data: EmbedableMedia, onclick: (d: ClickData) => void) => {
+	const { media, caption } = data;
+	const source = media.map((m) => m.url);
+	if (!source.length) {
+		return removeNode(node);
+	}
+	if (source.length > 1) {
+		const len = Math.min(4, source.length);
+		const grid = document.createElement('div');
+		grid.classList.add('box');
+		node.appendChild(grid);
+		for (let i = 0; i < len; ++i) {
+			const imag = document.createElement('img');
+			imag.setAttribute('src', source[i]);
+			grid.appendChild(imag);
+		}
+		if (source.length > 4) {
+			const over = document.createElement('div');
+			over.classList.add('over');
+			over.innerHTML = `<strong>View all ${source.length} images.</strong>`;
+			grid.appendChild(over);
+		}
+	} else {
+		const imag = document.createElement('img');
+		imag.setAttribute('src', source[0]);
+		node.appendChild(imag);
+	}
+	attachCloseButton({ node, media }, onclick);
+
+	if (caption) {
+		const figcap = document.createElement('figcaption');
+		const figcapText = document.createTextNode(caption);
+		figcap.appendChild(figcapText);
+		node.appendChild(figcap);
+	}
+};
+const hydrateVideo = (node: HTMLElement, data: EmbedableMedia, onclick: (d: ClickData) => void) => {
+	const { media, caption } = data;
+	const [video] = media;
+
+	if (!video) {
+		return removeNode(node);
+	}
+	if (video.type === 'file') {
+		const videoEl = document.createElement('video');
+		videoEl.setAttribute('controls', 'true');
+		videoEl.setAttribute('controlsList', 'nodownload');
+		videoEl.setAttribute('poster', DefaultPoster);
+		// <video
+		//   bind:this={videoFrame}
+		//   controls
+		//   controlsList="nodownload"
+		//   poster={TotStreamPoster}
+		//   src={data.source[0]}
+		// >
+		// </video>
+		videoEl.setAttribute('src', video.url);
+		node.appendChild(videoEl);
+	} else if (video.type === 'url') {
+		const { vid, type: _type, allow } = getVideoId(video.url);
+
+		if (!vid || !_type || !['yt', 'vm', 'tt'].includes(_type)) {
+			return removeNode(node);
+		}
+		const src = getVideoURL({ vid, type: _type });
+		if (!src) {
+			return removeNode(node);
+		}
+		const iframe = document.createElement('iframe');
+		iframe.setAttribute('frameborder', '0');
+		iframe.setAttribute('loading', 'lazy');
+		iframe.setAttribute('allowfullscreen', 'true');
+
+		iframe.setAttribute('allow', allow!);
+		iframe.setAttribute('src', src);
+		node.appendChild(iframe);
+	}
+	attachCloseButton({ node, media }, onclick);
+
+	if (caption) {
+		const figcap = document.createElement('figcaption'),
+			figcapText = document.createTextNode(caption);
+		figcap.appendChild(figcapText);
+		node.appendChild(figcap);
+	}
+};
+const hydrateDocument = (
+	node: HTMLElement,
+	data: EmbedableMedia,
+	onclick: (d: ClickData) => void
+) => {
+	const { media, caption } = data;
+
+	if (!media.length) {
+		return removeNode(node);
+	}
+
+	media.forEach(({ url, fileName }) => {
+		const file = fileName ?? url;
+		const ext = file ? _ext(file) : '';
+		const href = url;
+		const anchor = document.createElement('a');
+		anchor.setAttribute('href', href);
+		anchor.setAttribute('title', basename(file));
+		anchor.setAttribute('download', basename(file));
+		anchor.setAttribute('target', '_blank');
+		anchor.classList.add('fileItem');
+		anchor.classList.add('clickable');
+		anchor.innerHTML = `
+			<em>${icon(ext ?? '', 18)}</em>
+			<span class="caption" spellcheck="false">${basename(file)}</span>
+        `;
+		// attachXButton({node: anchor, source:[href], type}, onclick);
+		node.appendChild(anchor);
+	});
+	attachCloseButton({ node, media }, onclick);
+	if (caption) {
+		const figcap = document.createElement('figcaption'),
+			figcapText = document.createTextNode(caption);
+		figcap.appendChild(figcapText);
+		node.appendChild(figcap);
+	}
+};
+
+export const hydrateMedia = (elId: string, onclick: (d: ClickData) => void) => {
+	const el = document.getElementById(elId);
+	if (el) {
+		const data = readEmbed(el);
+
+		switch (el.dataset.kind) {
+			case 'image':
+				hydrateImage(el, data, onclick);
+				break;
+			case 'video':
+				hydrateVideo(el, data, onclick);
+				break;
+			case 'doc':
+				hydrateDocument(el, data, onclick);
+		}
+	}
+};
