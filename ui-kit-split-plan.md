@@ -6,7 +6,7 @@ Draft, 14 Dec 2026, revised during the day. The UI kit now lives in its own repo
 
 - **Separate repos, not a workspace.** Core stays in `~/codes/ts/microform` (`@steveesamson/microform`). The UI kit is a new repo at `~/codes/ts/microform-ui` (`@steveesamson/microform-ui`), with its own docs site.
 - **Core keeps the media list and returns `{ data, files }` on submit.** Core does no uploading. `data.media` lists each item once, by url; `files` is the picked `File`s still in that list, each once, matched to items by `fileName`.
-- **The UI kit is now `@steveesamson/microkit`** (15 Dec 2026). `microkit()` takes `microform()`'s options and returns the field components already wired to the form, with `name` typed against `data`. The components are still exported on their own. The local folder is still `~/codes/ts/microform-ui`; the GitHub repo and Pages site will be `microkit`.
+- **The UI kit is now `@steveesamson/microkit`** (15 Dec 2026). `microkit()` takes `microform()`'s options and returns the field components already wired to the form, with `name` typed against `data`. The components are still exported on their own. The local folder is `~/codes/ts/microkit` (moved from `microform-ui` on 17 Dec 2026), matching the GitHub repo and Pages site.
 - **`DeferredMediaUploader` moved with the UI kit, unchanged and unexported.** It will be migrated to `svesta` later.
 
 ## Where things stand
