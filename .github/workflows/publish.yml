@@ -5,8 +5,8 @@ name: Publish to npm
 #
 # Publishes with npm trusted publishing (OIDC), set up on npmjs.com under the
 # package's Settings → Trusted publishing (repo steveesamson/microkit, workflow
-# publish.yml). Until then, or for the very first publish, add an NPM_TOKEN
-# repository secret: it is used when present.
+# publish.yml). npm only offers that once the package exists, so publish the
+# first version by hand.
 on:
   release:
     types: [published]
@@ -57,8 +57,6 @@ jobs:
 
       # npm publish runs prepack: svelte-package builds dist/, then publint checks it.
       - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           DIST_TAG=latest
