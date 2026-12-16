@@ -38,14 +38,23 @@
 	group
 	{...{ name, label, validations, labeless, errors, subText }}
 	class={[
-		'rounded-box px-4 py-0! pt-1!',
-		className,
-		hasError ? 'border border-error' : fieldBorder
+		// Without a label, the group sits bare: no box around the choices.
+		labeless
+			? 'p-0!'
+			: ['rounded-box px-4 py-0! pt-1!', hasError ? 'border border-error' : fieldBorder],
+		className
 	]}
 >
-	<section class={[inline ? 'flex gap-8 items-center flex-wrap' : 'block']}>
+	<!-- Boxed, each option's bottom margin pads the box. Bare, a gap spaces the rows instead,
+		 so nothing trails the last one. -->
+	<section
+		class={[
+			inline ? 'flex gap-x-8 items-center flex-wrap' : labeless ? 'flex flex-col' : 'block',
+			labeless ? 'gap-y-3' : inline && 'gap-y-2'
+		]}
+	>
 		{#each items as item (item[valueKey])}
-			<label class={['label mb-3', !inline && 'block']}>
+			<label class={['label flex flex-row items-center gap-x-3', !labeless && 'mb-3']}>
 				<input
 					type="radio"
 					{name}
@@ -53,7 +62,7 @@
 					bind:group={values[name]}
 					{onchange}
 					use:form={{ validations, validateEvent: 'change', label }}
-					class="radio radio-md bg-base-100 text-base-600 border-base-content/30"
+					class="radio radio-md bg-base-100 text-base-content/60 border-base-content/30"
 				/>
 				<span class="text-base-content/70">{item[labelKey]}</span>
 			</label>

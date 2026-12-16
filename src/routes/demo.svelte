@@ -30,8 +30,8 @@
 	const foods: Params[] = [
 		{ label: 'Jollof rice', value: 'jrice' },
 		{ label: 'Pando', value: 'pando' },
-		{ label: 'Fried beans', value: 'fbeans' },
-		{ label: 'Fried plantain', value: 'fplantain' }
+		{ label: 'Fried beans', value: 'fbeans' }
+		// { label: 'Fried plantain', value: 'fplantain' }
 	];
 	const countries: Params[] = [
 		{ name: 'Nigeria', code: 'NG' },
@@ -86,7 +86,6 @@
 		name="favfoods"
 		label="Favourite foods"
 		items={foods}
-		inline
 		validations={['required']}
 	/>
 	<Textarea name="comment" label="Comment" rows={3} validations={['maxlen:200']} />
