@@ -2,6 +2,9 @@ import { mdsvex, escapeSvelte } from 'mdsvex';
 import adapter from '@sveltejs/adapter-static';
 import shiki from 'shiki';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 // One highlighter for the whole process. Creating one per code block starts a new oniguruma
 // (WebAssembly) instance each time; a long-running dev server re-renders the docs page until
@@ -38,7 +41,10 @@ const config = {
 		paths: {
 			// change below to your repo name
 			base: process.argv.includes('dev') ? '' : process.env.BASE_PATH
-		}
+		},
+		// SvelteKit stamps each build with the time by default, which renames the docs' entry
+		// files on every build. The package version keeps docs/ unchanged until the site changes.
+		version: { name: pkg.version }
 	},
 
 	extensions: ['.svelte', '.md']
