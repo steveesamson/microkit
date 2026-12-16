@@ -84,7 +84,7 @@
 		"typescript-eslint": "^8.20.0",
 		"vite": "^6.0.0",
 		"vitest": "^3.0.0",
-		"@steveesamson/microform": "link:../microform"
+		"@steveesamson/microform": "^2.1.0"
 	},
 	"keywords": [
 		"microkit",

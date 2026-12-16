@@ -1,0 +1,66 @@
+name: Publish to npm
+
+# Runs when a GitHub release is published (e.g. tag v0.1.0).
+# Can also be started by hand from the Actions tab.
+#
+# Publishes with npm trusted publishing (OIDC), set up on npmjs.com under the
+# package's Settings → Trusted publishing (repo steveesamson/microkit, workflow
+# publish.yml). Until then, or for the very first publish, add an NPM_TOKEN
+# repository secret: it is used when present.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing (OIDC) + provenance
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm >= 11.5.1
+      - run: npm install -g npm@latest
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check release tag matches package.json version
+        if: github.event_name == 'release'
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$PKG_VERSION" != "$TAG" ]; then
+            echo "::error::Release tag ($GITHUB_REF_NAME) does not match package.json version ($PKG_VERSION)"
+            exit 1
+          fi
+
+      - run: pnpm run check
+      - run: pnpm run lint
+      - run: pnpm test
+
+      # npm publish runs prepack: svelte-package builds dist/, then publint checks it.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          DIST_TAG=latest
+          case "$VERSION" in *-*) DIST_TAG=next ;; esac
+          npm publish --access public --provenance --tag "$DIST_TAG"
