@@ -366,7 +366,9 @@ const hydrateImage = (node: HTMLElement, data: EmbedableMedia, onclick: (d: Clic
 			grid.appendChild(imag);
 		}
 		if (source.length > 4) {
-			const over = document.createElement('div');
+			// The editor opens the gallery when this is clicked (see onEditorClick in editor.svelte).
+			const over = document.createElement('button');
+			over.setAttribute('type', 'button');
 			over.classList.add('over');
 			over.innerHTML = `<strong>View all ${source.length} images.</strong>`;
 			grid.appendChild(over);

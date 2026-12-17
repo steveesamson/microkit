@@ -1521,6 +1521,11 @@
 
 .richEditor .ql-editor figure > .box > .over {
 	position: absolute;
+	/* A button: drop its own look. */
+	border: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
 	display: grid;
 	place-items: center;
 	inset: 0;

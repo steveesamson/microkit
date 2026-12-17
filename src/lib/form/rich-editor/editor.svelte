@@ -33,6 +33,8 @@
 	import type { ClickData, EmbedableMedia, PreviewableMedia } from '$lib/types.js';
 	import { hydrateMedia } from '$lib/utils/media.svelte.js';
 	import Prompt from '$lib/common/prompt.svelte';
+	import ImageGallery from '$lib/common/image-gallery.svelte';
+	import { readEmbed } from '$lib/utils/quill/embed-data.js';
 	import { planPaste, type MediaBlot } from '$lib/utils/media-url.js';
 	import _uid from '$lib/utils/uid.js';
 
@@ -241,6 +243,27 @@
 		insertBlot('image', data);
 		inView(data.id);
 		onExitMedia();
+	};
+	/** The image embed open in the gallery, and the image it opened on. */
+	let gallery = $state<{ media: PreviewableMedia[]; start: number; caption?: string }>();
+	/**
+	 * An image embed with several images shows them as a grid, with a "View all" overlay when
+	 * there are more than fit. Clicking the overlay opens the gallery on the first image; clicking
+	 * a tile opens it on that one. Listened for on the editor, so grids loaded back from saved
+	 * HTML open too.
+	 */
+	const onEditorClick = (e: MouseEvent) => {
+		const target = e.target instanceof Element ? e.target : null;
+		const hit = target?.closest(
+			'figure[data-kind="image"] > .box > .over, figure[data-kind="image"] > .box img'
+		);
+		const figure = hit?.closest<HTMLElement>('figure');
+		if (!hit || !figure) return;
+		e.preventDefault();
+		const { media, caption } = readEmbed(figure);
+		if (!media.length) return;
+		const tiles = [...figure.querySelectorAll(':scope > .box img')];
+		gallery = { media, caption, start: Math.max(0, tiles.indexOf(hit)) };
 	};
 	/** Whether the editor has the blot a pasted link would become. */
 	const hasBlot = (blot: MediaBlot) => ({ video, image, document: doc })[blot];
@@ -483,6 +506,7 @@
 			// Quill reads pastes on its .ql-editor: catching them first here, on the way down,
 			// lets a pasted media link become an embed before Quill inserts it as text.
 			editor.addEventListener('paste', onPaste, true);
+			editor.addEventListener('click', onEditorClick);
 		}
 	});
 </script>
@@ -512,6 +536,13 @@
 	onclose={onExitMedia}
 	show={!!captureMedia}
 	onsubmit={onMedia}
+/>
+<ImageGallery
+	show={!!gallery}
+	media={gallery?.media ?? []}
+	start={gallery?.start}
+	caption={gallery?.caption}
+	onclose={() => (gallery = undefined)}
 />
 <Prompt
 	show={!!deletingMedia}

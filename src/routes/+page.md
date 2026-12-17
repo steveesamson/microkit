@@ -290,6 +290,8 @@ A Quill editor whose toolbar can insert images, videos, documents and code block
 />
 ```
 
+An image embed with several images shows them in a grid of up to four; with more than four, a "View all" overlay covers the grid. Clicking the overlay opens a gallery of every image, and clicking a tile opens it on that image. The gallery pages with its arrow buttons, the arrow keys or its thumbnails.
+
 Pasting a single link embeds it, in place of any selected text, when the editor has the matching tool:
 
 - a video from YouTube, Vimeo, TikTok, Facebook or Instagram becomes a video (needs `video`);
