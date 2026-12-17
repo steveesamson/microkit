@@ -246,8 +246,9 @@
 	const hasBlot = (blot: MediaBlot) => ({ video, image, document: doc })[blot];
 	/**
 	 * Pasting links to videos (YouTube, Vimeo, TikTok, Facebook, Instagram), images or
-	 * documents embeds them, in place of any selected text, when the editor has that tool.
-	 * Several links can be pasted at once (see planPaste). Anything else is left to Quill.
+	 * documents embeds them, in place of any selected text, when the editor has that tool;
+	 * other pasted links become clickable links. Several links can be pasted at once (see
+	 * planPaste). A paste with anything but links is left to Quill.
 	 */
 	const onPaste = (e: ClipboardEvent) => {
 		if (!quill) return;
@@ -266,23 +267,43 @@
 		quill.deleteText(range.index, range.length, USER);
 		let index = range.index;
 		const embedded: string[] = [];
+		let afterLink = false;
 		for (const part of parts) {
-			if ('text' in part) {
-				// A link that is not media keeps a line of its own between the embeds.
-				quill.insertText(index, `${part.text}\n`, USER);
-				index += part.text.length + 1;
+			if ('link' in part) {
+				// Links in a row keep what was pasted between them; an embed already breaks the line.
+				// Text typed at a link's end joins the link, so the separator turns the link off.
+				if (afterLink && part.before) {
+					quill.insertText(index, part.before, { link: false }, USER);
+					index += part.before.length;
+				}
+				quill.insertText(index, part.link, { link: part.link }, USER);
+				index += part.link.length;
+				afterLink = true;
 				continue;
+			}
+			// An embed takes a line of its own. Break the line first if the paste went into the
+			// middle of one: Quill would add the break itself, but then index would not count it.
+			if (quill.getLine(index)[1] > 0) {
+				quill.insertText(index, '\n', USER);
+				index += 1;
 			}
 			const data: EmbedableMedia = { id: _uid(), media: part.media };
 			quill.insertEmbed(index, part.blot, data, USER);
 			index += 1;
 			embedded.push(data.id);
+			afterLink = false;
+		}
+		// Links after the last embed start a new line: end it, so the rest of the line the paste
+		// went into does not run on from them. Links alone stay in the line, as typed text would.
+		if (embedded.length && afterLink) {
+			quill.insertText(index, '\n', USER);
+			index += 1;
 		}
 		quill.setSelection(index, SILENT);
 		// inView draws an embed and scrolls to it: only the last one needs scrolling to.
-		const last = embedded.pop()!;
+		const last = embedded.pop();
 		embedded.forEach((id) => hydrateMedia(id, onRemoveBlot));
-		inView(last);
+		if (last) inView(last);
 	};
 	const onCode = (data: Params) => {
 		const { body, language, id } = data;

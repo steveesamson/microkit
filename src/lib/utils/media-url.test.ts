@@ -83,7 +83,7 @@ describe('planPaste', () => {
 	/** The plan as short labels: "image:2" is an image embed of two items, a link stays itself. */
 	const shape = (text: string, opts = options()) =>
 		planPaste(text, opts)?.map((part) =>
-			'text' in part ? part.text : `${part.blot}:${part.media.length}`
+			'link' in part ? part.link : `${part.blot}:${part.media.length}`
 		);
 
 	it('embeds a single link', () => {
@@ -143,12 +143,22 @@ describe('planPaste', () => {
 		expect(shape(`${cat} ${yt}`, options([], ['image']))).toEqual(['image:1', yt]);
 	});
 
-	it.each([
-		['', 'nothing'],
-		[`${page} https://example.com/other`, 'only plain links'],
-		[`${yt} ${vm}`, 'only links for missing tools']
-	])('leaves %j to the editor: %s', (text) => {
-		expect(planPaste(text, options([], ['image']))).toBeUndefined();
+	it('plans links alone, with nothing to embed, as links', () => {
+		expect(shape(`${page} ${yt}`, options([], ['image']))).toEqual([page, yt]);
+	});
+
+	it('keeps what was pasted between links that stay text', () => {
+		expect(planPaste(`  ${page}, ${yt};\r\n${vm} ${cat} ${page}`, options([], ['image']))).toEqual([
+			{ link: page, before: '' },
+			{ link: yt, before: ', ' },
+			{ link: vm, before: ';\n' },
+			expect.objectContaining({ blot: 'image' }),
+			{ link: page, before: ' ' }
+		]);
+	});
+
+	it('leaves an empty paste to the editor', () => {
+		expect(planPaste(' \n ', options())).toBeUndefined();
 	});
 
 	it.each([`see ${cat}`, `${cat} and ${dog}`, `notes.txt ${cat}`])(

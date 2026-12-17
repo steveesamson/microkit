@@ -93,8 +93,13 @@ export const mediaFromURL = (text: string): LinkedMedia | undefined => {
 	}
 };
 
-/** One piece of a pasted list of links: an embed, or a link that stays text. */
-export type PastePart = { blot: MediaBlot; media: PreviewableMedia[] } | { text: string };
+/**
+ * One piece of a pasted list of links: an embed, or a link that stays text. `before` is what
+ * was pasted between that link and the one before it (", " or a line break, say), to keep
+ * between them when both stay text.
+ */
+export type PastePart =
+	{ blot: MediaBlot; media: PreviewableMedia[] } | { link: string; before: string };
 
 export type PasteOptions = {
 	/** Whether the editor has this blot's tool. A link for a missing tool stays text. */
@@ -108,22 +113,26 @@ export type PasteOptions = {
  * in their order.
  * Media links become embeds: images or documents in a row share one embed when their tool
  * takes several items, and each video gets its own (a video embed plays one). Links that are
- * not media, or whose tool is off, stay text where they were. Undefined when the paste has
- * anything but links, or no link to embed, so it is left to the editor's own paste.
+ * not media, or whose tool is off, stay where they were, as links. Undefined when the paste
+ * has anything but links, so it is left to the editor's own paste.
  */
 export const planPaste = (text: string, options: PasteOptions): PastePart[] | undefined => {
-	// "a, b" and "a; b" list links too: a comma or semicolon that ends a link is not part of it.
-	const links = text
-		.split(/\s+/)
-		.map((link) => link.replace(/[,;]+$/, ''))
-		.filter(Boolean);
-	if (!links.length || !links.every((link) => /^https?:\/\/\S+$/i.test(link))) return;
+	const links: { link: string; before: string }[] = [];
+	let end = 0;
+	for (const match of text.matchAll(/\S+/g)) {
+		// "a, b" and "a; b" list links too: a comma or semicolon that ends a link is not part of it.
+		const link = match[0].replace(/[,;]+$/, '');
+		const start = match.index;
+		if (link) links.push({ link, before: text.slice(end, start).replace(/\r\n?/g, '\n') });
+		end = start + link.length;
+	}
+	if (!links.length || !links.every(({ link }) => /^https?:\/\/\S+$/i.test(link))) return;
 
 	const parts: PastePart[] = [];
-	for (const link of links) {
+	for (const { link, before } of links) {
 		const linked = mediaFromURL(link);
 		if (!linked || !options.enabled(linked.blot)) {
-			parts.push({ text: link });
+			parts.push({ link, before: parts.length ? before : '' });
 			continue;
 		}
 		const last = parts.at(-1);
@@ -139,5 +148,5 @@ export const planPaste = (text: string, options: PasteOptions): PastePart[] | un
 			last.media.push(linked.media);
 		}
 	}
-	return parts.some((part) => 'blot' in part) ? parts : undefined;
+	return parts;
 };
