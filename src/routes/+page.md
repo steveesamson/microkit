@@ -136,7 +136,7 @@ Each field comes from `ukit()` and goes inside its `<Form>`. The examples below 
 </script>
 ```
 
-The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog` and `Prompt`, are named exports of `@steveesamson/microkit`. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
+The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog` and `Prompt`, are named exports of `@steveesamson/microkit`, as is `replaceBlobUrls`, for saving a `RichEditor`'s uploaded files. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
 
 ## Input
 
@@ -270,7 +270,23 @@ Shows a value as plain text in the same layout as the other fields. It isn't con
 
 A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name`, the Quill delta as JSON under `` `${name}_json` ``, and the URLs of uploaded files taken out of the editor under `` `${name}_removed` ``, for your app to delete once the form is saved. That list follows what is in the editor: a file put back by undo leaves it again.
 
-Files picked from the device in its dialogs go on the form's `files`, like a file field's, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again. After uploading, put the uploaded URLs in place of the `blob:` ones in the content: `DeferredMediaUploader`'s `uploadAndReplace` does that.
+Files picked from the device in its dialogs go on the form's `files`, like a file field's, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again. To save, upload each pending file your own way, then swap the `blob:` URLs for the uploaded ones in both the HTML and the JSON with `replaceBlobUrls`, a named export:
+
+```ts
+import { replaceBlobUrls } from '@steveesamson/microkit';
+
+const save = async ({ data, files }: FormSubmitData) => {
+	const uploaded = new Map<string, string>();
+	for (const [blobUrl, item] of Object.entries(files?.pendings ?? {})) {
+		uploaded.set(blobUrl, await uploadFile(item.file)); // your upload: returns the file's URL
+	}
+	data.article = replaceBlobUrls(data.article, uploaded);
+	data.article_json = replaceBlobUrls(data.article_json, uploaded);
+	await saveArticle(data);
+	files?.clear(); // frees the blob: previews
+	await deleteFiles(data.article_removed); // only once the save went through
+};
+```
 
 | Prop          | Type          | Default | Description                                                                                                                                                        |
 | ------------- | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -291,6 +307,8 @@ Files picked from the device in its dialogs go on the form's `files`, like a fil
 	validations={['required']}
 />
 ```
+
+Embeds size themselves by the editor's width, not the screen's. In an editor narrower than 35rem (560px) they run edge to edge, with square corners; from 35rem they take 75% of its width, centred, with rounded corners.
 
 An image embed with several images shows them in a grid of up to four; with more than four, a "View all" overlay covers the grid. Clicking the overlay opens a gallery of every image, and clicking a tile opens it on that image. The gallery pages with its arrow buttons, the arrow keys or its thumbnails.
 
@@ -375,4 +393,24 @@ Accepts `.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.txt`, `.csv`, `.conf` and `.
 
 ```svelte
 <DocumentForm multiple caption onsubmit={attach} oncancel={close} />
+```
+
+## Dialog
+
+A modal built on the native `<dialog>`, with a title bar and a close button. Escape and the close button call `onclose`; set `show` back to `false` there.
+
+| Prop              | Type         | Default  | Description                                                                                         |
+| ----------------- | ------------ | -------- | --------------------------------------------------------------------------------------------------- |
+| `title`           | `string`     | required | Shown in the title bar.                                                                             |
+| `show`            | `boolean`    | `false`  | Opens and closes the dialog.                                                                        |
+| `onclose`         | `() => void` | required | Called on Escape, the close button and, with `closeOnBackdrop`, a click outside the box.            |
+| `class`           | `ClassValue` | none     | Extra classes for the box, e.g. `w-11/12 max-w-5xl` to make it wider.                               |
+| `closeOnBackdrop` | `boolean`    | `false`  | Close on a click outside the box. Off by default, so a stray click doesn't lose a half-filled form. |
+| `headerExtra`     | `Snippet`    | none     | Extra content in the title bar, before the close button, e.g. a counter.                            |
+
+```svelte
+<Dialog title="Images" {show} onclose={() => (show = false)} closeOnBackdrop class="max-w-5xl">
+	{#snippet headerExtra()}<span>{index + 1} of {count}</span>{/snippet}
+	<img src={current} alt="" />
+</Dialog>
 ```

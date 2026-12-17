@@ -104,6 +104,7 @@ Adjust the `@source` path to where your CSS file sits.
 
 - `ukit` (the default export, also named `microkit`). The form's fields and buttons come only from it: `Form`, `Input` (every `<input>`: text-like, password, file, hidden, and radio and checkbox groups by `type`), `Select`, `Textarea`, `RichText`, `RichEditor`, `ReadOnly` and `FormButtons`.
 - Self-contained components, imported directly: `ImageForm`, `VideoForm` and `DocumentForm` (each runs its own form), and `Dialog` and `Prompt`.
+- `replaceBlobUrls`, which swaps a `RichEditor`'s `blob:` previews for their uploaded URLs once you have uploaded its files.
 - Types: `Microkit`, `MicrokitProps`, `KitFormProps`, `KitFormButtonsProps`, and shared ones such as `ChoiceItem`, `IconType` and `FormMedia`. Core's types come from `@steveesamson/microform`.
 - Icons are a subpath export, one file each, under `@steveesamson/microkit/icons/`.
 
