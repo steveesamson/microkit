@@ -1354,6 +1354,8 @@
 	border: 1px solid transparent !important;
 	text-align: left;
 	line-height: 1.7;
+	/* Media size by the editor's own width (see the @container rich-editor rules below). */
+	container: rich-editor / inline-size;
 }
 
 /* Quill sizes its container to 100% of the wrapper, which also holds the toolbar: the container
@@ -1465,6 +1467,11 @@
 	justify-content: center;
 	width: 100%;
 }
+/* Narrow editors: media run edge to edge, across the editor's 15px side padding. */
+.richEditor .ql-editor figure:not(.docList) {
+	margin-inline: -15px;
+	width: calc(100% + 30px);
+}
 .richEditor .ql-editor figure.docList {
 	justify-content: flex-start;
 	flex-direction: row;
@@ -1536,8 +1543,11 @@
 	cursor: pointer;
 }
 
-@media screen and (width >=1000px) {
-	.richEditor .ql-editor figure {
+/* Roomy editors: media take part of the editor's width, centred, with rounded corners. */
+@container rich-editor (width >= 40rem) {
+	.richEditor .ql-editor figure,
+	.richEditor .ql-editor figure:not(.docList) {
+		margin-inline: auto;
 		width: 75%;
 		border-radius: 0.5rem;
 	}
