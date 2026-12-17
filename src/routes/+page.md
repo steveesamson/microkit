@@ -136,7 +136,7 @@ Each field comes from `ukit()` and goes inside its `<Form>`. The examples below 
 </script>
 ```
 
-The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog` and `Prompt`, are named exports of `@steveesamson/microkit`, as is `replaceBlobUrls`, for saving a `RichEditor`'s uploaded files. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
+The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog` and `Prompt`, are named exports of `@steveesamson/microkit`, as is `submitter`, for saving a form with a `RichEditor`. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
 
 ## Input
 
@@ -195,14 +195,14 @@ An `IconType` is `{ Icon, label, size?, class?, disable?, presentation? }`. `Ico
 
 `type="checkbox"`. Several choices from a group. The value is the checked values joined by commas, e.g. `'jrice,pando'`.
 
-| Prop       | Type                 | Default   | Description                                                |
-| ---------- | -------------------- | --------- | ---------------------------------------------------------- |
-| `items`    | `T[]`                | required  | The choices: any objects.                                  |
-| `labelKey` | `keyof T`            | `'label'` | Item key shown next to each checkbox.                      |
-| `valueKey` | `keyof T`            | `'value'` | Item key used as the value. Values must be unique.         |
-| `value`    | `string \| string[]` | none      | Checked at start: `'jrice,pando'` or `['jrice', 'pando']`. |
-| `inline`   | `boolean`            | `false`   | Lay the choices out in a row.                              |
-| `onchange` | `(e: Event) => void` | none      | Called when a choice is checked or unchecked.              |
+| Prop       | Type                   | Default   | Description                                                |
+| ---------- | ---------------------- | --------- | ---------------------------------------------------------- |
+| `items`    | `T[]`                  | required  | The choices: any objects.                                  |
+| `labelKey` | `keyof T`              | `'label'` | Item key shown next to each checkbox.                      |
+| `valueKey` | `keyof T`              | `'value'` | Item key used as the value. Values must be unique.         |
+| `value`    | `string` or `string[]` | none      | Checked at start: `'jrice,pando'` or `['jrice', 'pando']`. |
+| `inline`   | `boolean`              | `false`   | Lay the choices out in a row.                              |
+| `onchange` | `(e: Event) => void`   | none      | Called when a choice is checked or unchecked.              |
 
 ```svelte
 <Input type="checkbox" name="favfoods" items={foods} inline />
@@ -270,22 +270,30 @@ Shows a value as plain text in the same layout as the other fields. It isn't con
 
 A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name`, the Quill delta as JSON under `` `${name}_json` ``, and the URLs of uploaded files taken out of the editor under `` `${name}_removed` ``, for your app to delete once the form is saved. That list follows what is in the editor: a file put back by undo leaves it again.
 
-Files picked from the device in its dialogs go on the form's `files`, like a file field's, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again. To save, upload each pending file your own way, then swap the `blob:` URLs for the uploaded ones in both the HTML and the JSON with `replaceBlobUrls`, a named export:
+Files picked from the device in its dialogs go on the form's `files`, like a file field's, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again. Saving such a form takes three steps, which `submitter` (described below) runs in order: upload the files and put their URLs in place of the `blob:` ones, in the HTML and the JSON alike, save, then delete the files in `` `${name}_removed` ``:
 
-```ts
-import { replaceBlobUrls } from '@steveesamson/microkit';
+```svelte
+<script lang="ts">
+	import ukit, { submitter } from '@steveesamson/microkit';
+	import type { FormSubmitData, FormValues } from '@steveesamson/microform';
 
-const save = async ({ data, files }: FormSubmitData) => {
-	const uploaded = new Map<string, string>();
-	for (const [blobUrl, item] of Object.entries(files?.pendings ?? {})) {
-		uploaded.set(blobUrl, await uploadFile(item.file)); // your upload: returns the file's URL
-	}
-	data.article = replaceBlobUrls(data.article, uploaded);
-	data.article_json = replaceBlobUrls(data.article_json, uploaded);
-	await saveArticle(data);
-	files?.clear(); // frees the blob: previews
-	await deleteFiles(data.article_removed); // only once the save went through
-};
+	const { Form, RichEditor, reset } = ukit();
+
+	// Your upload: sends files.pendings and returns data with the uploaded URLs in place.
+	const upload = (submitted: FormSubmitData) => uploadFiles(submitted);
+	const save = (data: FormValues) => saveArticle(data);
+	const remove = async (data: FormValues) => {
+		await deleteFiles(data.article_removed);
+		reset(); // saved: also frees the blob: previews
+	};
+
+	const onsubmit = (submitted: FormSubmitData) =>
+		submitter(submitted).upload(upload).save(save).remove(remove);
+</script>
+
+<Form {onsubmit}>
+	<RichEditor name="article" tools={[{ type: 'image', multiple: true }]} />
+</Form>
 ```
 
 | Prop          | Type          | Default | Description                                                                                                                                                        |
@@ -414,3 +422,15 @@ A modal built on the native `<dialog>`, with a title bar and a close button. Esc
 	<img src={current} alt="" />
 </Dialog>
 ```
+
+## submitter
+
+`submitter(submitted).upload(upload).save(save).remove(remove)` runs a submit through three stages in order, and is a promise that settles once they have run. It only runs them: what each does is yours.
+
+| Stage    | Type                                        | Runs                                                                                                   |
+| -------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `upload` | `(submitted: FormSubmitData) => FormValues` | First, with `{ data, files }`. Uploads `files.pendings` and returns the values with the uploaded URLs. |
+| `save`   | `(data: FormValues) => unknown`             | Next, with what `upload` returned.                                                                     |
+| `remove` | `(data: FormValues) => unknown`             | Last, with the same values. E.g. deletes the files in `` `${name}_removed` ``.                         |
+
+`.save(save)` already gives the promise; `.remove(remove)` is optional and goes straight onto it, in the same expression: the stages start once the chain is built, and adding `remove` later throws. Each stage may return a promise, which is awaited. A stage that throws stops the ones after it, and the promise rejects with its error.
