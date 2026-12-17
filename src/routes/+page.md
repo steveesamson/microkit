@@ -290,6 +290,16 @@ A Quill editor whose toolbar can insert images, videos, documents and code block
 />
 ```
 
+Pasting a single link embeds it, in place of any selected text, when the editor has the matching tool:
+
+- a video from YouTube, Vimeo, TikTok, Facebook or Instagram becomes a video (needs `video`);
+- a link to an image file (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif`, `.ico`) becomes an image (needs `image`);
+- a link to a document (`.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt`, `.pptx`, `.odt`, `.ods`, `.odp`, `.rtf`, `.txt`, `.csv`, `.md`) becomes a document (needs `document`).
+
+Several links can be pasted at once, separated by spaces, line breaks, commas or semicolons; they go in in the order pasted. Images or documents in a row share one embed when that tool has `multiple`, and get one each otherwise. Each video gets its own embed. Links that are not media, or whose tool the editor lacks, stay as text in their place.
+
+Only `http(s)://` links count: a paste with other words in it (say, a sentence around a link) is left as text, and so is one with nothing to embed. A pasted link is stored as a `{ type: 'url' }` media item, so nothing is added to `` `${name}_media` ``.
+
 ## FormButtons
 
 A Cancel button and a submit button. The submit button is disabled until the form is valid, and shows a spinner while `busy`. Cancel resets the form.
@@ -337,7 +347,7 @@ Accepts `.png`, `.jpg`, `.jpeg`, `.bmp` and `.gif` up to 3 MB.
 
 ### VideoForm
 
-Takes links from supported video sites (e.g. YouTube, Vimeo, TikTok). Other links are rejected with "Unsupported video link".
+Takes links from supported video sites: YouTube, Vimeo, TikTok, Facebook and Instagram. Other links are rejected with "Unsupported video link".
 
 | Prop          | Type      | Default | Description                                                                                                     |
 | ------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------- |

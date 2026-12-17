@@ -76,47 +76,86 @@ export type TVideoDetail = {
 	type: string | undefined;
 	allow?: string;
 };
-export const getVideoId = (link: string): TVideoDetail => {
-	link = link.replace(/https?:\/\//g, '').replace(/watch\?v=/g, '');
-	const [withParams] = link.split(/&/);
-	const [url] = withParams.split(/\?/);
-	const [domain, ...rest] = url.split(/\//);
 
-	let vid = undefined,
-		type = undefined,
-		allow = '';
-	switch (domain) {
-		case 'www.youtube.com':
-		case 'm.youtube.com':
-		case 'youtu.be':
-			type = 'yt';
-			// allow = 'accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-			allow = 'clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-			if (rest.includes('shorts')) {
-				vid = rest[1];
-			} else {
-				vid = rest[0];
-			}
-			break;
-		case 'www.vimeo.com':
-		case 'vimeo.com':
-			type = 'vm';
-			allow = 'fullscreen; picture-in-picture;';
-			vid = rest[0];
-			break;
-		case 'www.tiktok.com':
-		case 'tiktok.com':
-			type = 'tt';
-			vid = rest[2];
+/** Parses a link as an http(s) URL; one without a scheme is read as https. */
+const parseLink = (link: string): URL | undefined => {
+	const trimmed = link.trim();
+	if (!trimmed || /\s/.test(trimmed)) return;
+	try {
+		const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+		return ['http:', 'https:'].includes(url.protocol) ? url : undefined;
+	} catch {
+		return;
 	}
+};
 
-	return { vid, type, allow };
+const YOUTUBE_ALLOW = 'clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+const VIMEO_ALLOW = 'fullscreen; picture-in-picture;';
+const FACEBOOK_ALLOW = 'clipboard-write; encrypted-media; picture-in-picture; web-share';
+const INSTAGRAM_ALLOW = 'clipboard-write; encrypted-media; picture-in-picture';
+
+/** A Facebook link that points at a video: a watch page, a page's video, a reel or a shared video. */
+const isFacebookVideo = (url: URL, parts: string[]) =>
+	(parts[0] === 'watch' && !!url.searchParams.get('v')) ||
+	parts.includes('videos') ||
+	(parts[0] === 'reel' && !!parts[1]) ||
+	(parts[0] === 'share' && ['v', 'r'].includes(parts[1] ?? '') && !!parts[2]);
+
+/**
+ * Works out which provider a video link is from and the id its embed needs:
+ * YouTube (yt), Vimeo (vm), TikTok (tt), Facebook (fb) and Instagram (ig).
+ * Facebook embeds take the whole link, so its `vid` is the link itself.
+ */
+export const getVideoId = (link: string): TVideoDetail => {
+	const none: TVideoDetail = { vid: undefined, type: undefined, allow: '' };
+	const url = parseLink(link);
+	if (!url) return none;
+
+	const host = url.hostname.toLowerCase().replace(/^(www|m|web|mobile)\./, '');
+	const parts = url.pathname.split('/').filter(Boolean);
+	const found = (type: string, vid: string | null | undefined, allow = ''): TVideoDetail =>
+		vid ? { vid, type, allow } : none;
+
+	switch (host) {
+		case 'youtube.com':
+			if (parts[0] === 'watch') return found('yt', url.searchParams.get('v'), YOUTUBE_ALLOW);
+			if (['shorts', 'embed', 'live', 'v'].includes(parts[0] ?? '')) {
+				return found('yt', parts[1], YOUTUBE_ALLOW);
+			}
+			return none;
+		case 'youtu.be':
+			return found('yt', parts[0], YOUTUBE_ALLOW);
+		case 'vimeo.com':
+			// vimeo.com/123, vimeo.com/channels/staffpicks/123
+			return found(
+				'vm',
+				parts.find((part) => /^\d+$/.test(part)),
+				VIMEO_ALLOW
+			);
+		case 'player.vimeo.com':
+			return parts[0] === 'video' ? found('vm', parts[1], VIMEO_ALLOW) : none;
+		case 'tiktok.com': {
+			// tiktok.com/@someone/video/123
+			const at = parts.indexOf('video');
+			return at < 0 ? none : found('tt', parts[at + 1]);
+		}
+		case 'facebook.com':
+			return isFacebookVideo(url, parts)
+				? found('fb', `${url.origin}${url.pathname}${url.search}`, FACEBOOK_ALLOW)
+				: none;
+		case 'fb.watch':
+			return parts[0] ? found('fb', `${url.origin}${url.pathname}`, FACEBOOK_ALLOW) : none;
+		case 'instagram.com': {
+			// instagram.com/p/CODE, /reel/CODE, /reels/CODE, /tv/CODE, also behind a user name.
+			const at = parts.findIndex((part) => ['p', 'reel', 'reels', 'tv'].includes(part));
+			return at < 0 ? none : found('ig', parts[at + 1], INSTAGRAM_ALLOW);
+		}
+	}
+	return none;
 };
 
 export const getVideoURL = ({ type, vid }: TVideoDetail): string | undefined => {
-	//videoData = {type, vid}
-	// ? `http://www.youtube.com/embed/${vid}?enablejsapi=1&rel=0&showinfo=0&origin=http://${window.location.hostname}:${window.location.port}`
-
+	if (!vid) return;
 	switch (type) {
 		case 'yt':
 			return `https://www.youtube.com/embed/${vid}?enablejsapi=1&rel=0&showinfo=0`;
@@ -124,6 +163,10 @@ export const getVideoURL = ({ type, vid }: TVideoDetail): string | undefined => 
 			return `https://player.vimeo.com/video/${vid}?api=1&autoplay=0&loop=1&title=0&byline=0&portrait=0`;
 		case 'tt':
 			return `https://www.tiktok.com/embed/v2/${vid}?lang=en-GB`;
+		case 'fb':
+			return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(vid)}&show_text=false`;
+		case 'ig':
+			return `https://www.instagram.com/p/${vid}/embed/`;
 	}
 };
 
@@ -210,23 +253,10 @@ export const sizeFitImage = (img: HTMLImageElement, maxWidth: number, maxHeight:
 	img.style.height = img.naturalHeight * ratio + 'px';
 };
 
+/** Whether a link is a video from a provider the editor can embed. */
 export const videoIsSupported = (link: string) => {
-	link = link.replace(/https?:\/\//g, '').replace(/watch\?v=/g, '');
-	const [withParams] = link.split(/&/);
-	const [url] = withParams.split(/\?/);
-	const [domain] = url.split(/\//);
-	return (
-		!!domain &&
-		[
-			'www.youtube.com',
-			'm.youtube.com',
-			'youtu.be',
-			'www.vimeo.com',
-			'vimeo.com',
-			'www.tiktok.com',
-			'tiktok.com'
-		].includes(domain.toLowerCase())
-	);
+	const { vid, type } = getVideoId(link);
+	return !!vid && !!type;
 };
 
 export const updateAccessibility = (imgUrl: string, container: HTMLElement) => {
@@ -380,14 +410,13 @@ const hydrateVideo = (node: HTMLElement, data: EmbedableMedia, onclick: (d: Clic
 	} else if (video.type === 'url') {
 		const { vid, type: _type, allow } = getVideoId(video.url);
 
-		if (!vid || !_type || !['yt', 'vm', 'tt'].includes(_type)) {
-			return removeNode(node);
-		}
 		const src = getVideoURL({ vid, type: _type });
 		if (!src) {
 			return removeNode(node);
 		}
 		const iframe = document.createElement('iframe');
+		// TikTok and Instagram play upright: the stylesheet sizes their frames by this.
+		iframe.dataset.provider = _type;
 		iframe.setAttribute('frameborder', '0');
 		iframe.setAttribute('loading', 'lazy');
 		iframe.setAttribute('allowfullscreen', 'true');

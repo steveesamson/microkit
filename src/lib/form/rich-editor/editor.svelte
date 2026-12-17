@@ -33,6 +33,8 @@
 	import type { ClickData, EmbedableMedia, PreviewableMedia } from '$lib/types.js';
 	import { hydrateMedia } from '$lib/utils/media.svelte.js';
 	import Prompt from '$lib/common/prompt.svelte';
+	import { planPaste, type MediaBlot } from '$lib/utils/media-url.js';
+	import _uid from '$lib/utils/uid.js';
 
 	type Props = {
 		/** Id of the field's label, which names the editing area. */
@@ -240,6 +242,48 @@
 		inView(data.id);
 		onExitMedia();
 	};
+	/** Whether the editor has the blot a pasted link would become. */
+	const hasBlot = (blot: MediaBlot) => ({ video, image, document: doc })[blot];
+	/**
+	 * Pasting links to videos (YouTube, Vimeo, TikTok, Facebook, Instagram), images or
+	 * documents embeds them, in place of any selected text, when the editor has that tool.
+	 * Several links can be pasted at once (see planPaste). Anything else is left to Quill.
+	 */
+	const onPaste = (e: ClipboardEvent) => {
+		if (!quill) return;
+		const parts = planPaste(e.clipboardData?.getData('text/plain') ?? '', {
+			enabled: hasBlot,
+			multiple: (blot) => !!multiple[blot]
+		});
+		if (!parts) return;
+		const range = quill.getSelection(true);
+		// Inside a code block a link is code, not media.
+		if (quill.getFormat(range)['code-block']) return;
+
+		e.preventDefault();
+		e.stopPropagation();
+		const { USER, SILENT } = window.Quill.sources;
+		quill.deleteText(range.index, range.length, USER);
+		let index = range.index;
+		const embedded: string[] = [];
+		for (const part of parts) {
+			if ('text' in part) {
+				// A link that is not media keeps a line of its own between the embeds.
+				quill.insertText(index, `${part.text}\n`, USER);
+				index += part.text.length + 1;
+				continue;
+			}
+			const data: EmbedableMedia = { id: _uid(), media: part.media };
+			quill.insertEmbed(index, part.blot, data, USER);
+			index += 1;
+			embedded.push(data.id);
+		}
+		quill.setSelection(index, SILENT);
+		// inView draws an embed and scrolls to it: only the last one needs scrolling to.
+		const last = embedded.pop()!;
+		embedded.forEach((id) => hydrateMedia(id, onRemoveBlot));
+		inView(last);
+	};
 	const onCode = (data: Params) => {
 		const { body, language, id } = data;
 
@@ -415,6 +459,9 @@
 			quill.on('text-change', onInput);
 			// forceInput() still dispatches 'input' after a media dialog closes.
 			editor.querySelector('.ql-editor')?.addEventListener('input', onInput, false);
+			// Quill reads pastes on its .ql-editor: catching them first here, on the way down,
+			// lets a pasted media link become an embed before Quill inserts it as text.
+			editor.addEventListener('paste', onPaste, true);
 		}
 	});
 </script>
