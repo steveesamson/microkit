@@ -1354,6 +1354,8 @@
 	border: 1px solid transparent !important;
 	text-align: left;
 	line-height: 1.7;
+	/* Media size by the editor's own width (see the @container rich-editor rules below). */
+	container: rich-editor / inline-size;
 }
 
 /* Quill sizes its container to 100% of the wrapper, which also holds the toolbar: the container
@@ -1465,10 +1467,36 @@
 	justify-content: center;
 	width: 100%;
 }
+/* Narrow editors: media run edge to edge, across the editor's 15px side padding. */
+.richEditor .ql-editor figure:not(.docList) {
+	margin-inline: -15px;
+	width: calc(100% + 30px);
+}
 .richEditor .ql-editor figure.docList {
 	justify-content: flex-start;
 	flex-direction: row;
 	flex-wrap: wrap;
+}
+/* Several documents in one embed: a panel whose rows wrap, with the same gap across and down. */
+.richEditor .ql-editor figure.docList > .docGroup {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	padding: 0.5rem;
+	/* Room for the remove button, which sits in the top-right corner. */
+	padding-inline-end: 2.75rem;
+	border: 1px solid var(--color-base-300);
+	border-radius: 0.5rem;
+}
+.richEditor .ql-editor figure.docList > .docGroup > .fileItem {
+	margin: 0;
+	max-width: 100%;
+}
+.richEditor .ql-editor figure.docList:has(> .docGroup) .closeBlotButton {
+	top: 0.5rem;
+	right: 0.5rem;
 }
 
 .richEditor .ql-editor figure > img,
@@ -1481,6 +1509,14 @@
 	width: 100% !important;
 	box-shadow: var(--shadow-sm);
 	border: 1px solid var(--color-base-300);
+}
+
+/* TikTok and Instagram play upright. */
+.richEditor .ql-editor figure > iframe[data-provider='tt'],
+.richEditor .ql-editor figure > iframe[data-provider='ig'] {
+	aspect-ratio: 9 / 16;
+	max-width: 22rem;
+	align-self: center;
 }
 
 .richEditor .ql-editor figure > .box {
@@ -1506,6 +1542,11 @@
 
 .richEditor .ql-editor figure > .box > .over {
 	position: absolute;
+	/* A button: drop its own look. */
+	border: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
 	display: grid;
 	place-items: center;
 	inset: 0;
@@ -1528,8 +1569,11 @@
 	cursor: pointer;
 }
 
-@media screen and (width >=1000px) {
-	.richEditor .ql-editor figure {
+/* Roomy editors: media take part of the editor's width, centred, with rounded corners. */
+@container rich-editor (width >= 40rem) {
+	.richEditor .ql-editor figure,
+	.richEditor .ql-editor figure:not(.docList) {
+		margin-inline: auto;
 		width: 75%;
 		border-radius: 0.5rem;
 	}
@@ -1580,7 +1624,8 @@
 	padding: 0.3rem 0.5rem;
 	box-shadow: var(--shadow-1);
 	color: var(--color-base-content);
-	border: 1px solid var(--color-base-200);
+	/* Mixed from the text colour, so it shows on the editor and on a group panel, light or dark. */
+	border: 1px solid color-mix(in oklab, var(--color-base-content) 20%, transparent);
 	background-color: var(--color-base-100);
 	border-radius: 4px;
 	margin: 1px;
@@ -1595,6 +1640,11 @@
 }
 
 .richEditor .ql-editor .fileItem .caption {
+	/* A long file name ends in an ellipsis rather than stretching its row. */
+	max-width: 16rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	/* flex: 1; */
 	/* font-size: 0.75rem; */
 	font-weight: 400;

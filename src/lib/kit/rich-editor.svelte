@@ -5,7 +5,7 @@
 	import { getKit } from './context.js';
 
 	let props: KitFieldProps<ComponentProps<typeof RichEditor>> = $props();
-	const { form, values, errors } = getKit('RichEditor');
+	const { form, values, errors, files } = getKit('RichEditor');
 </script>
 
-<RichEditor {...props} {form} {values} {errors} />
+<RichEditor {...props} {form} {values} {errors} {files} />

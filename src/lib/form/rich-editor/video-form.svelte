@@ -21,7 +21,7 @@
 	kind="video"
 	noun="video"
 	listLabel="Media"
-	urlLabel="Video link (e.g youtube, vimeo, tiktok)"
+	urlLabel="Video link (e.g. YouTube, Vimeo, TikTok, Facebook, Instagram)"
 	captionLabel="Video caption"
 	accept=".mp4,.webm,.mov,.avi,.wmv,.mkv"
 	maxFileSizeInMB={1536}

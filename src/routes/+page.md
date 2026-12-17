@@ -268,7 +268,9 @@ Shows a value as plain text in the same layout as the other fields. It isn't con
 
 ## RichEditor
 
-A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name`, the Quill delta as JSON under `` `${name}_json` ``, and the media picked from the device under `` `${name}_media` ``.
+A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name`, the Quill delta as JSON under `` `${name}_json` ``, and the URLs of uploaded files taken out of the editor under `` `${name}_removed` ``, for your app to delete once the form is saved. That list follows what is in the editor: a file put back by undo leaves it again.
+
+Files picked from the device in its dialogs go on the form's `files`, like a file field's, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again. After uploading, put the uploaded URLs in place of the `blob:` ones in the content: `DeferredMediaUploader`'s `uploadAndReplace` does that.
 
 | Prop          | Type          | Default | Description                                                                                                                                                        |
 | ------------- | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -289,6 +291,18 @@ A Quill editor whose toolbar can insert images, videos, documents and code block
 	validations={['required']}
 />
 ```
+
+An image embed with several images shows them in a grid of up to four; with more than four, a "View all" overlay covers the grid. Clicking the overlay opens a gallery of every image, and clicking a tile opens it on that image. The gallery pages with its arrow buttons, the arrow keys or its thumbnails.
+
+Pasting a single link embeds it, in place of any selected text, when the editor has the matching tool:
+
+- a video from YouTube, Vimeo, TikTok, Facebook or Instagram becomes a video (needs `video`);
+- a link to an image file (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif`, `.ico`) becomes an image (needs `image`);
+- a link to a document (`.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt`, `.pptx`, `.odt`, `.ods`, `.odp`, `.rtf`, `.txt`, `.csv`, `.md`) becomes a document (needs `document`).
+
+Several links can be pasted at once, separated by spaces, line breaks, commas or semicolons; they go in in the order pasted. Documents in a row always share one embed, shown together in a wrapping panel. Images in a row share one embed, a grid, when the `image` tool has `multiple`, and get one each otherwise. Each video gets its own embed. Links that are not media, or whose tool the editor lacks, go in as clickable links in their place: one alone stays in the line, like typed text, and several each get a line of their own.
+
+Only `http(s)://` links count: a paste with other words in it (say, a sentence around a link) is left to the editor as plain text. A pasted link is stored as a `{ type: 'url' }` media item: there is nothing to upload.
 
 ## FormButtons
 
@@ -337,7 +351,7 @@ Accepts `.png`, `.jpg`, `.jpeg`, `.bmp` and `.gif` up to 3 MB.
 
 ### VideoForm
 
-Takes links from supported video sites (e.g. YouTube, Vimeo, TikTok). Other links are rejected with "Unsupported video link".
+Takes links from supported video sites: YouTube, Vimeo, TikTok, Facebook and Instagram. Other links are rejected with "Unsupported video link".
 
 | Prop          | Type      | Default | Description                                                                                                     |
 | ------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------- |

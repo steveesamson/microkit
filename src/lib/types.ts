@@ -52,7 +52,7 @@ export type Checkable = {
 	label?: string;
 	id?: string;
 };
-export type EmbedVideoType = 'yt' | 'tt' | 'vm' | 'file';
+export type EmbedVideoType = 'yt' | 'tt' | 'vm' | 'fb' | 'ig' | 'file';
 export type FormMedia = {
 	id: string;
 	oldValue?: string;
