@@ -1570,7 +1570,7 @@
 }
 
 /* Roomy editors: media take part of the editor's width, centred, with rounded corners. */
-@container rich-editor (width >= 40rem) {
+@container rich-editor (width >= 35rem) {
 	.richEditor .ql-editor figure,
 	.richEditor .ql-editor figure:not(.docList) {
 		margin-inline: auto;

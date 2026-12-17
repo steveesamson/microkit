@@ -592,6 +592,13 @@ export function replaceBlobUrlsInDelta(
 	};
 }
 
+/**
+ * Replaces `blob:` preview URLs with their uploaded URLs in a string: a RichEditor's HTML
+ * (`values[name]`) or its delta as JSON (`` values[`${name}_json`] ``) alike.
+ */
+export const replaceBlobUrls = (text: string, urlMap: ReadonlyMap<string, string>): string =>
+	replaceBlobUrlsInHtml(text, urlMap);
+
 /** For HTML output (e.g. `quill.getSemanticHTML()`). */
 export function replaceBlobUrlsInHtml(html: string, urlMap: ReadonlyMap<string, string>): string {
 	let out = html;

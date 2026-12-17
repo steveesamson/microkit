@@ -14,6 +14,9 @@ export { default as DocumentForm } from './form/rich-editor/document-form.svelte
 export { default as Dialog } from './common/dialog.svelte';
 export { default as Prompt } from './common/prompt.svelte';
 
+// After uploading a RichEditor's device files: swap their blob: URLs for the uploaded ones.
+export { replaceBlobUrls } from './utils/media.js';
+
 // Shared types. Core's types come from '@steveesamson/microform'.
 export type {
 	ElementType,
