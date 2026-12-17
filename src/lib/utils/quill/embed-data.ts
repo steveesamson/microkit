@@ -34,3 +34,35 @@ export const readEmbed = (node: HTMLElement): EmbedableMedia => {
 		...(caption ? { caption } : {})
 	};
 };
+
+/** Whether a value is a `blob:` URL: a device file's local preview, not yet uploaded. */
+export const isBlobUrl = (v: unknown): v is string =>
+	typeof v === 'string' && v.startsWith('blob:');
+
+/** The URLs of the files (not links) in an editor's media embeds, from a Quill delta's ops. */
+export const embeddedFileUrls = (ops: ReadonlyArray<{ insert?: unknown }>): Set<string> =>
+	new Set(
+		ops.flatMap((op): string[] => {
+			const embed =
+				op.insert && typeof op.insert === 'object' ? Object.values(op.insert)[0] : undefined;
+			const media = (embed as Partial<EmbedableMedia> | undefined)?.media;
+			return Array.isArray(media)
+				? media.filter((m) => m?.type === 'file' && typeof m.url === 'string').map((m) => m.url)
+				: [];
+		})
+	);
+
+/**
+ * Follows the uploaded files in an editor's contents (a Quill delta's ops), to tell which have
+ * been taken out. Give it the ops after every change: it returns the URLs of uploaded files it has
+ * seen that are not there any more, so the app can delete them. A file put back (say, by undo)
+ * is no longer listed. Device files (`blob:` previews) are never listed: nothing was uploaded.
+ */
+export const trackRemovedUploads = () => {
+	const uploaded = new Set<string>();
+	return (ops: ReadonlyArray<{ insert?: unknown }>): string[] => {
+		const present = new Set([...embeddedFileUrls(ops)].filter((url): boolean => !isBlobUrl(url)));
+		present.forEach((url) => uploaded.add(url));
+		return [...uploaded].filter((url) => !present.has(url));
+	};
+};

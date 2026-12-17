@@ -1,6 +1,9 @@
 import { extensionOf } from '@steveesamson/microform';
 import type { PreviewableMedia } from '$lib/types.js';
-import { getVideoId } from './media.svelte.js';
+import { getVideoId, parseLink } from './media.svelte.js';
+
+/** A lone http(s) link: the scheme spelled out, nothing around it. */
+const HTTP_LINK = /^https?:\/\/\S+$/i;
 
 /** The rich editor's media blots a link can become. */
 export type MediaBlot = 'video' | 'image' | 'document';
@@ -60,14 +63,8 @@ const fileNameOf = (url: URL) => {
  */
 export const mediaFromURL = (text: string): LinkedMedia | undefined => {
 	const link = text.trim();
-	if (!/^https?:\/\/\S+$/i.test(link)) return;
-
-	let url: URL;
-	try {
-		url = new URL(link);
-	} catch {
-		return;
-	}
+	const url = HTTP_LINK.test(link) ? parseLink(link) : undefined;
+	if (!url) return;
 	const href = url.href;
 
 	const { vid, type } = getVideoId(href);
@@ -111,8 +108,8 @@ export type PasteOptions = {
 /**
  * Plans the paste of one or more links, separated by spaces, line breaks, commas or semicolons,
  * in their order.
- * Media links become embeds: images or documents in a row share one embed when their tool
- * takes several items, and each video gets its own (a video embed plays one). Links that are
+ * Media links become embeds: documents in a row share one embed, images in a row share one
+ * when their tool takes several, and each video gets its own (a video embed plays one). Links that are
  * not media, or whose tool is off, stay where they were, as links. Undefined when the paste
  * has anything but links, so it is left to the editor's own paste.
  */
@@ -126,7 +123,7 @@ export const planPaste = (text: string, options: PasteOptions): PastePart[] | un
 		if (link) links.push({ link, before: text.slice(end, start).replace(/\r\n?/g, '\n') });
 		end = start + link.length;
 	}
-	if (!links.length || !links.every(({ link }) => /^https?:\/\/\S+$/i.test(link))) return;
+	if (!links.length || !links.every(({ link }) => HTTP_LINK.test(link))) return;
 
 	const parts: PastePart[] = [];
 	for (const { link, before } of links) {
@@ -136,12 +133,13 @@ export const planPaste = (text: string, options: PasteOptions): PastePart[] | un
 			continue;
 		}
 		const last = parts.at(-1);
+		// Documents pasted together always share one embed, which lays them out as a group.
+		// Images share one (a grid) only when their tool takes several; videos never do.
 		const joins =
 			last &&
 			'blot' in last &&
 			last.blot === linked.blot &&
-			linked.blot !== 'video' &&
-			options.multiple(linked.blot);
+			(linked.blot === 'document' || (linked.blot === 'image' && options.multiple('image')));
 		if (!joins) {
 			parts.push({ blot: linked.blot, media: [linked.media] });
 		} else if (!last.media.some((m) => m.url === linked.media.url)) {

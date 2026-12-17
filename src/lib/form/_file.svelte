@@ -27,7 +27,18 @@
 	let instance: HTMLInputElement | undefined = $state();
 	// No value binding: a file input's value can only be set to '' by script. microform keeps the
 	// attached files' names in values[name] and the files themselves in values.media.
-	const media = $derived<PreviewableMedia[]>(values.media ?? []);
+	// values.media holds every file on the form, a RichEditor's too: list only this field's, by
+	// the names microform keeps as its value ("a.pdf, b.txt").
+	const ownNames = $derived(
+		String(values[name] ?? '')
+			.split(', ')
+			.filter(Boolean)
+	);
+	const media = $derived<PreviewableMedia[]>(
+		(values.media ?? []).filter(
+			(m: PreviewableMedia) => m.type === 'file' && !!m.fileName && ownNames.includes(m.fileName)
+		)
+	);
 	const hasError = $derived(errors[name]);
 
 	export const reset = () => {

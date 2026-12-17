@@ -5,6 +5,8 @@
 		FormErrors,
 		FormValues,
 		Validator,
+		MediaKind,
+		PendingUploads,
 		PreviewableMedia
 	} from '$lib/types.js';
 	import Editor, { type Content, type MultipleTools } from './editor.svelte';
@@ -20,6 +22,11 @@
 		errors: FormErrors;
 		values: FormValues;
 		form: FormAction;
+		/**
+		 * The form's microform `files`. Files picked from the device in the media dialogs go on it,
+		 * so the form's submit hands them over to upload. Without it they are only shown.
+		 */
+		files?: PendingUploads;
 		toolBarEl?: HTMLElement;
 		name: string;
 		placeholder?: string;
@@ -36,6 +43,7 @@
 		errors = $bindable(),
 		values = $bindable(),
 		form,
+		files,
 		name,
 		placeholder = '',
 		validations = [],
@@ -80,8 +88,27 @@
 			onchange();
 		}
 	};
-	const onMedia = (data: PreviewableMedia[]) => {
-		values[`${name}_media`] = data;
+	// The files this editor put on the form: only those are its to take off again.
+	// Bookkeeping only, never shown: no need for a reactive SvelteSet.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const added = new Set<string>();
+	// A file of a name already on the form (microform keeps one per name) is that one again.
+	const onFile = (file: File, kind: MediaKind): PreviewableMedia | undefined => {
+		const media = files?.add(file, kind);
+		if (media) {
+			added.add(media.url);
+			return media;
+		}
+		return (values.media as PreviewableMedia[] | undefined)?.find(
+			(m) => m.type === 'file' && m.fileName === file.name
+		);
+	};
+	const onFileRemoved = (media: PreviewableMedia) => {
+		if (!added.delete(media.url)) return;
+		files?.remove(media);
+	};
+	const onRemoved = (urls: string[]) => {
+		values[`${name}_removed`] = urls;
 	};
 
 	$effect(() => {
@@ -116,7 +143,9 @@
 		{label}
 		{placeholder}
 		onchange={onChange}
-		onmedia={onMedia}
+		onfile={files ? onFile : undefined}
+		onfileremoved={onFileRemoved}
+		onremoved={onRemoved}
 		{toolBarEl}
 	/>
 </FormField>

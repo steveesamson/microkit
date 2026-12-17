@@ -22,6 +22,7 @@
  * Wire protocol (keep in sync with server.ts)
  * ──────────────────────────────────────────────────────────────────────────── */
 import type { MediaKind, PreviewableMedia } from '$lib/types.js';
+import { isBlobUrl } from './quill/embed-data.js';
 interface PresignRequest {
 	fileName: string;
 	contentType: string;
@@ -545,8 +546,6 @@ export interface QuillOpLike {
 export interface DeltaLike {
 	ops: ReadonlyArray<QuillOpLike>;
 }
-
-const isBlobUrl = (v: unknown): v is string => typeof v === 'string' && v.startsWith('blob:');
 
 /** Visits every string inside a value, however deeply nested in objects and arrays. */
 const collectStrings = (value: unknown, found: Set<string>): void => {

@@ -101,13 +101,12 @@ describe('planPaste', () => {
 		});
 	});
 
-	it('gives each link its own embed when the tool takes one item', () => {
-		expect(shape(`${cat} ${dog} ${pdf} ${csv}`)).toEqual([
-			'image:1',
-			'image:1',
-			'document:1',
-			'document:1'
-		]);
+	it('gives each image its own embed when the tool takes one item', () => {
+		expect(shape(`${cat} ${dog}`)).toEqual(['image:1', 'image:1']);
+	});
+
+	it('always puts documents in a row in one embed, even when the tool takes one item', () => {
+		expect(shape(`${pdf} ${csv} ${cat} ${pdf}`)).toEqual(['document:2', 'image:1', 'document:1']);
 	});
 
 	it('shares one embed among images or documents in a row when the tool takes several', () => {

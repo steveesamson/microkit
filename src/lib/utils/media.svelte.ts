@@ -2,7 +2,7 @@ import type { ClickData, EmbedableMedia } from '$lib/types.js';
 import { readEmbed } from './quill/embed-data.js';
 import { attachCloseButton } from './quill/closeButton.js';
 import basename from './basename.js';
-import _ext from './file-extension.js';
+import { extensionOf } from '@steveesamson/microform';
 import { icon } from './quill/FileIcon.js';
 
 export const DefaultPoster = '/assets/totstream_poster.png';
@@ -78,10 +78,12 @@ export type TVideoDetail = {
 };
 
 /** Parses a link as an http(s) URL; one without a scheme is read as https. */
-const parseLink = (link: string): URL | undefined => {
+export const parseLink = (link: string): URL | undefined => {
 	const trimmed = link.trim();
 	if (!trimmed || /\s/.test(trimmed)) return;
 	try {
+		// Parsed to be read once, never kept as state: no need for a reactive SvelteURL.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
 		return ['http:', 'https:'].includes(url.protocol) ? url : undefined;
 	} catch {
@@ -349,6 +351,14 @@ export const removeNode = (node: HTMLElement) => {
 	node.parentElement?.removeChild(node);
 };
 
+/** Adds an embed's caption, if it has one, under its media. */
+const appendCaption = (node: HTMLElement, caption?: string) => {
+	if (!caption) return;
+	const figcap = document.createElement('figcaption');
+	figcap.textContent = caption;
+	node.appendChild(figcap);
+};
+
 const hydrateImage = (node: HTMLElement, data: EmbedableMedia, onclick: (d: ClickData) => void) => {
 	const { media, caption } = data;
 	const source = media.map((m) => m.url);
@@ -380,12 +390,7 @@ const hydrateImage = (node: HTMLElement, data: EmbedableMedia, onclick: (d: Clic
 	}
 	attachCloseButton({ node, media }, onclick);
 
-	if (caption) {
-		const figcap = document.createElement('figcaption');
-		const figcapText = document.createTextNode(caption);
-		figcap.appendChild(figcapText);
-		node.appendChild(figcap);
-	}
+	appendCaption(node, caption);
 };
 const hydrateVideo = (node: HTMLElement, data: EmbedableMedia, onclick: (d: ClickData) => void) => {
 	const { media, caption } = data;
@@ -429,12 +434,7 @@ const hydrateVideo = (node: HTMLElement, data: EmbedableMedia, onclick: (d: Clic
 	}
 	attachCloseButton({ node, media }, onclick);
 
-	if (caption) {
-		const figcap = document.createElement('figcaption'),
-			figcapText = document.createTextNode(caption);
-		figcap.appendChild(figcapText);
-		node.appendChild(figcap);
-	}
+	appendCaption(node, caption);
 };
 const hydrateDocument = (
 	node: HTMLElement,
@@ -447,36 +447,49 @@ const hydrateDocument = (
 		return removeNode(node);
 	}
 
+	// Several documents share a wrapping panel with even gaps between them; one sits on its own.
+	let holder: HTMLElement = node;
+	if (media.length > 1) {
+		holder = document.createElement('div');
+		holder.classList.add('docGroup');
+		node.appendChild(holder);
+	}
 	media.forEach(({ url, fileName }) => {
 		const file = fileName ?? url;
-		const ext = file ? _ext(file) : '';
-		const href = url;
+		const name = basename(file);
 		const anchor = document.createElement('a');
-		anchor.setAttribute('href', href);
-		anchor.setAttribute('title', basename(file));
-		anchor.setAttribute('download', basename(file));
+		anchor.setAttribute('href', url);
+		anchor.setAttribute('title', name);
+		anchor.setAttribute('download', name);
 		anchor.setAttribute('target', '_blank');
-		anchor.classList.add('fileItem');
-		anchor.classList.add('clickable');
-		anchor.innerHTML = `
-			<em>${icon(ext ?? '', 18)}</em>
-			<span class="caption" spellcheck="false">${basename(file)}</span>
-        `;
-		// attachXButton({node: anchor, source:[href], type}, onclick);
-		node.appendChild(anchor);
+		anchor.classList.add('fileItem', 'clickable');
+		// The icon is our own markup; the name is text, as a pasted link can name a file anything.
+		const iconHolder = document.createElement('em');
+		iconHolder.innerHTML = icon(extensionOf(file), 18);
+		const label = document.createElement('span');
+		label.classList.add('caption');
+		label.setAttribute('spellcheck', 'false');
+		label.textContent = name;
+		anchor.append(iconHolder, label);
+		holder.appendChild(anchor);
 	});
 	attachCloseButton({ node, media }, onclick);
-	if (caption) {
-		const figcap = document.createElement('figcaption'),
-			figcapText = document.createTextNode(caption);
-		figcap.appendChild(figcapText);
-		node.appendChild(figcap);
-	}
+	appendCaption(node, caption);
 };
 
+/** Embeds already drawn: Quill reuses a node while it lives, so each is drawn once. */
+const hydrated = new WeakSet<HTMLElement>();
+
+/**
+ * Draws a media embed (image, video, documents) inside its <figure>, from the data on it.
+ * Safe to call again: a figure is only drawn once. Markup saved with the HTML is replaced, so
+ * its buttons work.
+ */
 export const hydrateMedia = (elId: string, onclick: (d: ClickData) => void) => {
 	const el = document.getElementById(elId);
-	if (el) {
+	if (el && !hydrated.has(el)) {
+		hydrated.add(el);
+		el.replaceChildren();
 		const data = readEmbed(el);
 
 		switch (el.dataset.kind) {

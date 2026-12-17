@@ -20,7 +20,6 @@
 
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 	import type Toolbar from 'quill/modules/toolbar.js';
 	import hljs from 'highlight.js';
 	import ToolBar from './editor-tool-bar.svelte';
@@ -30,11 +29,11 @@
 	import { targetFrom } from '$lib/utils/events.js';
 	// import type { MediaDialog } from '$lib/common/file-dialog.svelte';
 	import FileDialog, { type MediaDialog } from '$lib/common/file-dialog.svelte';
-	import type { ClickData, EmbedableMedia, PreviewableMedia } from '$lib/types.js';
+	import type { ClickData, EmbedableMedia, MediaKind, PreviewableMedia } from '$lib/types.js';
 	import { hydrateMedia } from '$lib/utils/media.svelte.js';
 	import Prompt from '$lib/common/prompt.svelte';
 	import ImageGallery from '$lib/common/image-gallery.svelte';
-	import { readEmbed } from '$lib/utils/quill/embed-data.js';
+	import { embeddedFileUrls, readEmbed, trackRemovedUploads } from '$lib/utils/quill/embed-data.js';
 	import { planPaste, type MediaBlot } from '$lib/utils/media-url.js';
 	import _uid from '$lib/utils/uid.js';
 
@@ -56,7 +55,15 @@
 		quote?: boolean;
 		multiple?: MultipleTools;
 		toolBarEl?: HTMLElement;
-		onmedia?: (data: PreviewableMedia[]) => void;
+		/**
+		 * Takes a file picked in a media dialog onto the form, returning its media item for the
+		 * embed. Without it, the dialog's own item is used and the file is only shown.
+		 */
+		onfile?: (file: File, kind: MediaKind) => PreviewableMedia | undefined;
+		/** Takes a file onfile gave back off the form, once no embed in the editor holds it. */
+		onfileremoved?: (media: PreviewableMedia) => void;
+		/** Uploaded files (by URL) that were in the editor and are not any more, to delete. */
+		onremoved?: (urls: string[]) => void;
 		onready?: (editor: Element) => void;
 		onchange?: (a: Content) => void;
 		onvideo?: () => void;
@@ -83,7 +90,9 @@
 		hasError = false,
 		toolBarEl,
 		onchange,
-		onmedia,
+		onfile,
+		onfileremoved,
+		onremoved,
 		onready,
 		oncode = insertCode,
 		onimage = insertImage,
@@ -91,17 +100,59 @@
 		ondocument = insertDocument
 	}: Props = $props();
 
-	const pendingDeletion = new SvelteSet<string>();
 	let toolbar = $derived<HTMLElement | undefined>(toolBarEl);
 	let quill = $state<QuillType>(),
 		editor = $state<HTMLElement>();
 
 	let deletingMedia = $state<ClickData>();
 	let captureMedia = $state<MediaDialog>();
-	let previewables: PreviewableMedia[] = [];
-	const updateMedia = (data: PreviewableMedia) => {
-		previewables.push(data);
-		onmedia?.(previewables);
+	const trackRemoved = trackRemovedUploads();
+	/** What onremoved was last given, to call it again only on a change. */
+	let reportedRemoved = '';
+	/**
+	 * Reports uploaded files taken out of the editor since it opened, through onremoved. Worked
+	 * out from the contents, so it holds however an embed went (its remove button, Delete, cut)
+	 * and when undo brings it back.
+	 */
+	/** The device files onfile put on the form for this editor, by their `blob:` URL. */
+	// Bookkeeping only, never shown: no need for a reactive SvelteMap.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const onForm = new Map<string, PreviewableMedia>();
+	/**
+	 * Takes off the form the device files no embed holds any more, however their embed went (its
+	 * remove button, Delete, cut), so they are not uploaded.
+	 */
+	const dropRemovedFiles = (ops: { insert?: unknown }[]) => {
+		if (!onForm.size) return;
+		const present = embeddedFileUrls(ops);
+		for (const [url, media] of onForm) {
+			if (present.has(url)) continue;
+			onForm.delete(url);
+			onfileremoved?.(media);
+		}
+	};
+	const reportRemoved = (ops: { insert?: unknown }[]) => {
+		if (!onremoved) return;
+		const removed = trackRemoved(ops);
+		const key = removed.join('\n');
+		if (key === reportedRemoved) return;
+		reportedRemoved = key;
+		onremoved(removed);
+	};
+	/** Draws embeds Quill makes by itself: from saved JSON, and on undo or redo. */
+	const hydrateEmbeds = () => {
+		editor
+			?.querySelectorAll<HTMLElement>('.ql-editor figure[data-kind][id]')
+			.forEach((figure) => hydrateMedia(figure.id, onRemoveBlot));
+	};
+	const onTextChange = () => {
+		hydrateEmbeds();
+		if (quill) {
+			const ops: { insert?: unknown }[] = quill.getContents().ops;
+			dropRemovedFiles(ops);
+			reportRemoved(ops);
+		}
+		onInput();
 	};
 	const onInput = () => {
 		const text = editor?.textContent?.trim();
@@ -175,20 +226,22 @@
 	}
 	const onRemove = () => {
 		if (!deletingMedia) return;
-		// Uploaded files that already live on the server get queued for deletion;
-		// links and local (blob:) previews have nothing to delete remotely.
-		deletingMedia.media
-			.filter((m) => m.type === 'file' && !m.url.startsWith('blob:'))
-			.forEach((m) => pendingDeletion.add(m.url));
-		// Only take the embed out once the user confirms, so Cancel leaves it in place.
-		deletingMedia.node.remove();
+		// Only take the embed out once the user confirms, so Cancel leaves it in place. Through
+		// Quill, so it is one edit that undo brings back. Its uploaded files are then reported
+		// through onremoved, by onTextChange, as for any other way an embed leaves.
+		const blot = window.Quill.find(deletingMedia.node);
+		if (quill && blot && !(blot instanceof window.Quill)) {
+			quill.deleteText(quill.getIndex(blot), 1, window.Quill.sources.USER);
+		} else {
+			deletingMedia.node.remove();
+		}
 		deletingMedia = undefined;
 	};
 	const onRemoveBlot = (data: ClickData) => {
 		deletingMedia = data;
 	};
+	/** Scrolls a new embed into view. Drawing it is onTextChange's job (hydrateEmbeds). */
 	const inView = (id: string, isCode?: boolean) => {
-		hydrateMedia(id, onRemoveBlot);
 		const el = document.getElementById(`${id}`);
 		setTimeout(() => {
 			el?.scrollIntoView(true);
@@ -215,7 +268,32 @@
 				break;
 		}
 	};
-	/** Reports every uploaded file in an embed through onmedia. */
+	/**
+	 * A media dialog's embed, with each file picked from the device taken onto the form through
+	 * onfile: the form's item (its own `blob:` preview) replaces the dialog's, whose preview is
+	 * then freed. The file leaves the form again when its embed leaves the editor.
+	 */
+	const adoptFiles = (data: Params): EmbedableMedia => {
+		const {
+			id,
+			caption,
+			media = [],
+			files: picked = []
+		} = data as EmbedableMedia & { files?: File[] };
+		if (!onfile) return { id, caption, media };
+		return {
+			id,
+			caption,
+			media: media.map((m) => {
+				const file = m.type === 'file' ? picked.find((f) => f.name === m.fileName) : undefined;
+				const adopted = file && onfile(file, m.kind);
+				if (!adopted) return m;
+				URL.revokeObjectURL(m.url);
+				onForm.set(adopted.url, adopted);
+				return adopted;
+			})
+		};
+	};
 	/** Inserts an embed at the cursor and moves the cursor past it. */
 	const insertBlot = (blot: string, data: Params) => {
 		if (!quill) return;
@@ -223,24 +301,18 @@
 		quill.insertEmbed(range.index, blot, data, window.Quill.sources.USER);
 		quill.setSelection(range.index + 10, window.Quill.sources.SILENT);
 	};
-	const trackFiles = ({ media = [] }: EmbedableMedia) => {
-		media.filter((m) => m.type === 'file').forEach(updateMedia);
-	};
 	const onVideo = (data: Params) => {
-		trackFiles(data as EmbedableMedia);
-		insertBlot('video', data);
+		insertBlot('video', adoptFiles(data));
 		inView(data.id);
 		onExitMedia();
 	};
 	const onDocument = (data: Params) => {
-		trackFiles(data as EmbedableMedia);
-		insertBlot('document', data);
+		insertBlot('document', adoptFiles(data));
 		inView(data.id);
 		onExitMedia();
 	};
 	const onImage = (data: Params) => {
-		trackFiles(data as EmbedableMedia);
-		insertBlot('image', data);
+		insertBlot('image', adoptFiles(data));
 		inView(data.id);
 		onExitMedia();
 	};
@@ -289,7 +361,7 @@
 		const { USER, SILENT } = window.Quill.sources;
 		quill.deleteText(range.index, range.length, USER);
 		let index = range.index;
-		const embedded: string[] = [];
+		let lastEmbed: string | undefined;
 		let afterLink = false;
 		for (const part of parts) {
 			if ('link' in part) {
@@ -313,20 +385,17 @@
 			const data: EmbedableMedia = { id: _uid(), media: part.media };
 			quill.insertEmbed(index, part.blot, data, USER);
 			index += 1;
-			embedded.push(data.id);
+			lastEmbed = data.id;
 			afterLink = false;
 		}
 		// Links after the last embed start a new line: end it, so the rest of the line the paste
 		// went into does not run on from them. Links alone stay in the line, as typed text would.
-		if (embedded.length && afterLink) {
+		if (lastEmbed && afterLink) {
 			quill.insertText(index, '\n', USER);
 			index += 1;
 		}
 		quill.setSelection(index, SILENT);
-		// inView draws an embed and scrolls to it: only the last one needs scrolling to.
-		const last = embedded.pop();
-		embedded.forEach((id) => hydrateMedia(id, onRemoveBlot));
-		if (last) inView(last);
+		if (lastEmbed) inView(lastEmbed);
 	};
 	const onCode = (data: Params) => {
 		const { body, language, id } = data;
@@ -490,6 +559,9 @@
 		} else if (editable && content.html) {
 			editable.innerHTML = content.html;
 		}
+		// Loading sends no text-change to draw the embeds or report their files: do it here.
+		hydrateEmbeds();
+		if (quill) reportRemoved(quill.getContents().ops);
 
 		setTimeout(() => {
 			prettifyBlock(editor!);
@@ -500,7 +572,7 @@
 			// Report changes on Quill's text-change: it fires once Quill's contents match the page, for
 			// typing, toolbar formatting, pasting and embeds alike. DOM input/keyup events come before
 			// Quill catches up, so contents read then lag one edit behind.
-			quill.on('text-change', onInput);
+			quill.on('text-change', onTextChange);
 			// forceInput() still dispatches 'input' after a media dialog closes.
 			editor.querySelector('.ql-editor')?.addEventListener('input', onInput, false);
 			// Quill reads pastes on its .ql-editor: catching them first here, on the way down,
