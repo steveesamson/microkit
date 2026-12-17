@@ -300,7 +300,7 @@ Pasting a single link embeds it, in place of any selected text, when the editor 
 - a link to an image file (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.svg`, `.avif`, `.ico`) becomes an image (needs `image`);
 - a link to a document (`.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt`, `.pptx`, `.odt`, `.ods`, `.odp`, `.rtf`, `.txt`, `.csv`, `.md`) becomes a document (needs `document`).
 
-Several links can be pasted at once, separated by spaces, line breaks, commas or semicolons; they go in in the order pasted. Documents in a row always share one embed, shown together in a wrapping panel. Images in a row share one embed, a grid, when the `image` tool has `multiple`, and get one each otherwise. Each video gets its own embed. Links that are not media, or whose tool the editor lacks, go in as clickable links in their place, with whatever was pasted between them.
+Several links can be pasted at once, separated by spaces, line breaks, commas or semicolons; they go in in the order pasted. Documents in a row always share one embed, shown together in a wrapping panel. Images in a row share one embed, a grid, when the `image` tool has `multiple`, and get one each otherwise. Each video gets its own embed. Links that are not media, or whose tool the editor lacks, go in as clickable links in their place: one alone stays in the line, like typed text, and several each get a line of their own.
 
 Only `http(s)://` links count: a paste with other words in it (say, a sentence around a link) is left to the editor as plain text. A pasted link is stored as a `{ type: 'url' }` media item: there is nothing to upload.
 

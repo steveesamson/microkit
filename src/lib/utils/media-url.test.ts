@@ -146,13 +146,21 @@ describe('planPaste', () => {
 		expect(shape(`${page} ${yt}`, options([], ['image']))).toEqual([page, yt]);
 	});
 
-	it('keeps what was pasted between links that stay text', () => {
+	it('puts several links that stay text each on a line of their own', () => {
 		expect(planPaste(`  ${page}, ${yt};\r\n${vm} ${cat} ${page}`, options([], ['image']))).toEqual([
-			{ link: page, before: '' },
-			{ link: yt, before: ', ' },
-			{ link: vm, before: ';\n' },
+			{ link: page, ownLine: true },
+			{ link: yt, ownLine: true },
+			{ link: vm, ownLine: true },
 			expect.objectContaining({ blot: 'image' }),
-			{ link: page, before: ' ' }
+			{ link: page, ownLine: true }
+		]);
+	});
+
+	it('keeps a lone link that stays text in the line, embeds or not', () => {
+		expect(planPaste(page, options())).toEqual([{ link: page, ownLine: false }]);
+		expect(planPaste(`${cat} ${page}`, options())).toEqual([
+			expect.objectContaining({ blot: 'image' }),
+			{ link: page, ownLine: false }
 		]);
 	});
 

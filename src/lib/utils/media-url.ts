@@ -96,7 +96,9 @@ export const mediaFromURL = (text: string): LinkedMedia | undefined => {
  * between them when both stay text.
  */
 export type PastePart =
-	{ blot: MediaBlot; media: PreviewableMedia[] } | { link: string; before: string };
+	| { blot: MediaBlot; media: PreviewableMedia[] }
+	/** A link kept as text. `ownLine`: it goes on a line of its own, as one of several pasted. */
+	| { link: string; ownLine: boolean };
 
 export type PasteOptions = {
 	/** Whether the editor has this blot's tool. A link for a missing tool stays text. */
@@ -110,26 +112,22 @@ export type PasteOptions = {
  * in their order.
  * Media links become embeds: documents in a row share one embed, images in a row share one
  * when their tool takes several, and each video gets its own (a video embed plays one). Links that are
- * not media, or whose tool is off, stay where they were, as links. Undefined when the paste
- * has anything but links, so it is left to the editor's own paste.
+ * not media, or whose tool is off, stay links: one alone stays in the line, like typed text, and
+ * several each go on a line of their own. Undefined when the paste has anything but links, so it
+ * is left to the editor's own paste.
  */
 export const planPaste = (text: string, options: PasteOptions): PastePart[] | undefined => {
-	const links: { link: string; before: string }[] = [];
-	let end = 0;
-	for (const match of text.matchAll(/\S+/g)) {
-		// "a, b" and "a; b" list links too: a comma or semicolon that ends a link is not part of it.
-		const link = match[0].replace(/[,;]+$/, '');
-		const start = match.index;
-		if (link) links.push({ link, before: text.slice(end, start).replace(/\r\n?/g, '\n') });
-		end = start + link.length;
-	}
-	if (!links.length || !links.every(({ link }) => HTTP_LINK.test(link))) return;
+	// "a, b" and "a; b" list links too: a comma or semicolon that ends a link is not part of it.
+	const links = [...text.matchAll(/\S+/g)]
+		.map((match) => match[0].replace(/[,;]+$/, ''))
+		.filter(Boolean);
+	if (!links.length || !links.every((link) => HTTP_LINK.test(link))) return;
 
 	const parts: PastePart[] = [];
-	for (const { link, before } of links) {
+	for (const link of links) {
 		const linked = mediaFromURL(link);
 		if (!linked || !options.enabled(linked.blot)) {
-			parts.push({ link, before: parts.length ? before : '' });
+			parts.push({ link, ownLine: false });
 			continue;
 		}
 		const last = parts.at(-1);
@@ -146,5 +144,7 @@ export const planPaste = (text: string, options: PasteOptions): PastePart[] | un
 			last.media.push(linked.media);
 		}
 	}
+	const textLinks = parts.filter((part) => 'link' in part);
+	if (textLinks.length > 1) textLinks.forEach((part) => (part.ownLine = true));
 	return parts;
 };

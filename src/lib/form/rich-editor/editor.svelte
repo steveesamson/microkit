@@ -363,25 +363,40 @@
 		let index = range.index;
 		let lastEmbed: string | undefined;
 		let afterLink = false;
-		for (const part of parts) {
+		// The helpers below see quill as set: TypeScript does not carry the check into them.
+		const editorQuill = quill;
+		const breakLine = () => {
+			editorQuill.insertText(index, '\n', { link: false }, USER);
+			index += 1;
+			// Text moved to the new line does not start with the space that parted it from the paste.
+			const spaces = /^[ \t]+/.exec(editorQuill.getText(index, 8))?.[0].length ?? 0;
+			if (spaces) editorQuill.deleteText(index, spaces, USER);
+		};
+		/** Breaks the line at index, unless index already starts one. */
+		const startLine = () => {
+			if (editorQuill.getLine(index)[1] > 0) breakLine();
+		};
+		/** Whether text follows index in its line. */
+		const textFollows = () => {
+			const [line, offset] = editorQuill.getLine(index);
+			return !!line && line.length() - 1 - offset > 0;
+		};
+		for (const [at, part] of parts.entries()) {
 			if ('link' in part) {
-				// Links in a row keep what was pasted between them; an embed already breaks the line.
-				// Text typed at a link's end joins the link, so the separator turns the link off.
-				if (afterLink && part.before) {
-					quill.insertText(index, part.before, { link: false }, USER);
-					index += part.before.length;
-				}
+				if (part.ownLine) startLine();
 				quill.insertText(index, part.link, { link: part.link }, USER);
 				index += part.link.length;
 				afterLink = true;
+				// A link on its own line ends it, unless it is the last thing in the line anyway.
+				if (part.ownLine && (at < parts.length - 1 || textFollows())) {
+					breakLine();
+					afterLink = false;
+				}
 				continue;
 			}
 			// An embed takes a line of its own. Break the line first if the paste went into the
 			// middle of one: Quill would add the break itself, but then index would not count it.
-			if (quill.getLine(index)[1] > 0) {
-				quill.insertText(index, '\n', USER);
-				index += 1;
-			}
+			startLine();
 			const data: EmbedableMedia = { id: _uid(), media: part.media };
 			quill.insertEmbed(index, part.blot, data, USER);
 			index += 1;
@@ -390,11 +405,10 @@
 		}
 		// Links after the last embed start a new line: end it, so the rest of the line the paste
 		// went into does not run on from them. Links alone stay in the line, as typed text would.
-		if (lastEmbed && afterLink) {
-			quill.insertText(index, '\n', USER);
-			index += 1;
-		}
+		if (lastEmbed && afterLink && textFollows()) breakLine();
 		quill.setSelection(index, SILENT);
+		// Text typed at a link's end would join the link: what is typed next is not a link.
+		if (afterLink) quill.format('link', false, SILENT);
 		if (lastEmbed) inView(lastEmbed);
 	};
 	const onCode = (data: Params) => {
