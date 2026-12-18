@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 # Editor and local tooling
 .claude/
 .vscode/
+
+# Release tooling scratch space
+/.release-tmp
