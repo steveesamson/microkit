@@ -268,9 +268,14 @@ Shows a value as plain text in the same layout as the other fields. It isn't con
 
 ## RichEditor
 
-A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name`, the Quill delta as JSON under `` `${name}_json` ``, and the URLs of uploaded files taken out of the editor under `` `${name}_removed` ``, for your app to delete once the form is saved. That list follows what is in the editor: a file put back by undo leaves it again.
+A Quill editor whose toolbar can insert images, videos, documents and code blocks. The HTML is stored under `name` and the Quill delta as JSON under `` `${name}_json` ``.
 
-Files picked from the device in its dialogs go on the form's `files`, like a file field's, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again. Saving such a form takes three steps, which `submitter` (described below) runs in order: upload the files and put their URLs in place of the `blob:` ones, in the HTML and the JSON alike, save, then delete the files in `` `${name}_removed` ``:
+The editor keeps the form's `files` up to date, like a file field:
+
+- Files picked from the device in its dialogs go on it, so your submit handler gets them in `files.pendings`, each by its `blob:` URL, and shown in the editor by that URL until uploaded. Removing an embed takes its files off the form again.
+- Uploaded files taken out of the editor, however their embed went (its remove button, Delete, cut), go in `files.removed`, by URL, for your app to delete once the form is saved. That list follows what is in the editor: a file put back by undo leaves it again. `files` comes to the submit handler even when the only change is a removal.
+
+Saving such a form takes three steps, which `submitter` (described below) runs in order: upload the files and put their URLs in place of the `blob:` ones, in the HTML and the JSON alike, save, then delete the files in `files.removed`:
 
 ```svelte
 <script lang="ts">
@@ -282,13 +287,15 @@ Files picked from the device in its dialogs go on the form's `files`, like a fil
 	// Your upload: sends files.pendings and returns data with the uploaded URLs in place.
 	const upload = (submitted: FormSubmitData) => uploadFiles(submitted);
 	const save = (data: FormValues) => saveArticle(data);
-	const remove = async (data: FormValues) => {
-		await deleteFiles(data.article_removed);
-		reset(); // saved: also frees the blob: previews
-	};
 
 	const onsubmit = (submitted: FormSubmitData) =>
-		submitter(submitted).upload(upload).save(save).remove(remove);
+		submitter(submitted)
+			.upload(upload)
+			.save(save)
+			.remove(async () => {
+				await deleteFiles([...(submitted.files?.removed ?? [])]);
+				reset(); // saved: also frees the blob: previews and forgets files.removed
+			});
 </script>
 
 <Form {onsubmit}>
@@ -431,6 +438,6 @@ A modal built on the native `<dialog>`, with a title bar and a close button. Esc
 | -------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `upload` | `(submitted: FormSubmitData) => FormValues` | First, with `{ data, files }`. Uploads `files.pendings` and returns the values with the uploaded URLs. |
 | `save`   | `(data: FormValues) => unknown`             | Next, with what `upload` returned.                                                                     |
-| `remove` | `(data: FormValues) => unknown`             | Last, with the same values. E.g. deletes the files in `` `${name}_removed` ``.                         |
+| `remove` | `(data: FormValues) => unknown`             | Last, with the same values. E.g. deletes the files in `files.removed`.                                 |
 
 `.save(save)` already gives the promise; `.remove(remove)` is optional and goes straight onto it, in the same expression: the stages start once the chain is built, and adding `remove` later throws. Each stage may return a promise, which is awaited. A stage that throws stops the ones after it, and the promise rejects with its error.

@@ -11,6 +11,7 @@
 	} from '$lib/types.js';
 	import Editor, { type Content, type MultipleTools } from './editor.svelte';
 	import './rich-editor.css';
+	import { syncRemovedUploads } from '$lib/utils/quill/removed-uploads.js';
 	import { onMount } from 'svelte';
 	type Tool =
 		| { type: 'video'; multiple?: boolean }
@@ -24,7 +25,9 @@
 		form: FormAction;
 		/**
 		 * The form's microform `files`. Files picked from the device in the media dialogs go on it,
-		 * so the form's submit hands them over to upload. Without it they are only shown.
+		 * so the form's submit hands them over to upload, and uploaded files taken out of the editor
+		 * are removed through it, so the submit lists them in `files.removed`. Without it, picked
+		 * files are only shown and removals are not tracked.
 		 */
 		files?: PendingUploads;
 		toolBarEl?: HTMLElement;
@@ -107,9 +110,12 @@
 		if (!added.delete(media.url)) return;
 		files?.remove(media);
 	};
-	const onRemoved = (urls: string[]) => {
-		values[`${name}_removed`] = urls;
-	};
+	// Uploaded files taken out of the editor go off the form through `files`, so the submit lists
+	// them in files.removed; undo puts them back.
+	const onRemoved = syncRemovedUploads(
+		() => files,
+		() => values.media as PreviewableMedia[] | undefined
+	);
 
 	$effect(() => {
 		if (values[name] && values[name] === '<p><br></p>') {

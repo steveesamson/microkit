@@ -35,17 +35,17 @@ describe('trackRemovedUploads', () => {
 		).toEqual([]);
 	});
 
-	it('reports an uploaded file once it leaves the editor', () => {
+	it("reports an uploaded file's media item once it leaves the editor", () => {
 		const track = trackRemovedUploads();
 		track([embed('image', uploadedA), embed('document', uploadedB)]);
-		expect(track([embed('image', uploadedA)])).toEqual([uploadedB.url]);
-		expect(track([])).toEqual([uploadedA.url, uploadedB.url]);
+		expect(track([embed('image', uploadedA)])).toEqual([uploadedB]);
+		expect(track([])).toEqual([uploadedA, uploadedB]);
 	});
 
 	it('stops reporting a file that comes back, as on undo', () => {
 		const track = trackRemovedUploads();
 		track([embed('image', uploadedA)]);
-		expect(track([])).toEqual([uploadedA.url]);
+		expect(track([])).toEqual([uploadedA]);
 		expect(track([embed('image', uploadedA)])).toEqual([]);
 	});
 
