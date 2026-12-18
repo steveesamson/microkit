@@ -62,8 +62,11 @@
 		onfile?: (file: File, kind: MediaKind) => PreviewableMedia | undefined;
 		/** Takes a file onfile gave back off the form, once no embed in the editor holds it. */
 		onfileremoved?: (media: PreviewableMedia) => void;
-		/** Uploaded files (by URL) that were in the editor and are not any more, to delete. */
-		onremoved?: (urls: string[]) => void;
+		/**
+		 * Uploaded files that were in the editor and are not any more, to delete: every one so far,
+		 * each time the list changes. A file put back (say, by undo) leaves the list.
+		 */
+		onremoved?: (media: PreviewableMedia[]) => void;
 		onready?: (editor: Element) => void;
 		onchange?: (a: Content) => void;
 		onvideo?: () => void;
@@ -134,7 +137,7 @@
 	const reportRemoved = (ops: { insert?: unknown }[]) => {
 		if (!onremoved) return;
 		const removed = trackRemoved(ops);
-		const key = removed.join('\n');
+		const key = removed.map((m) => m.url).join('\n');
 		if (key === reportedRemoved) return;
 		reportedRemoved = key;
 		onremoved(removed);

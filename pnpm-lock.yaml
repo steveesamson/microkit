@@ -22,8 +22,8 @@ importers:
         specifier: ^9.18.0
         version: 9.39.5
       '@steveesamson/microform':
-        specifier: ^2.1.0
-        version: 2.1.0(svelte@5.61.0(@typescript-eslint/types@8.75.0))
+        specifier: ^2.2.0
+        version: 2.2.0(svelte@5.61.0(@typescript-eslint/types@8.75.0))
       '@sveltejs/adapter-static':
         specifier: ^3.0.8
         version: 3.0.11(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@5.1.1(supports-color@7.2.0)(svelte@5.61.0(@typescript-eslint/types@8.75.0))(vite@6.4.6(jiti@2.7.0)(lightningcss@1.33.0)))(svelte@5.61.0(@typescript-eslint/types@8.75.0))(typescript@5.9.3)(vite@6.4.6(jiti@2.7.0)(lightningcss@1.33.0)))
@@ -555,8 +555,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@steveesamson/microform@2.1.0':
-    resolution: {integrity: sha512-1loCxt3pHsj9HyI5CNrx/ZZO6mrhd/RJT0Y1iGabXsJ99CuvPbMB4oEeAGcy4XyaDyF9cvOFlbyWyuyz+257Fw==}
+  '@steveesamson/microform@2.2.0':
+    resolution: {integrity: sha512-C3v3tAiXJZOfBMRs9V9Iw2D0yYGWUWwtHoHqLK5TXP47tNNo8phrJQNOhS+dqruAUMvAhV4OJkCh9CQ0nY//kg==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -2319,7 +2319,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@steveesamson/microform@2.1.0(svelte@5.61.0(@typescript-eslint/types@8.75.0))':
+  '@steveesamson/microform@2.2.0(svelte@5.61.0(@typescript-eslint/types@8.75.0))':
     dependencies:
       svelte: 5.61.0(@typescript-eslint/types@8.75.0)
 

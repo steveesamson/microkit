@@ -12,7 +12,7 @@ import type { FormSubmitData, FormValues } from '$lib/types.js';
 export type SubmitUpload = (submitted: FormSubmitData) => FormValues | Promise<FormValues>;
 /** Saves the values `upload` resolved with. */
 export type SubmitSave = (data: FormValues) => unknown;
-/** Runs once `save` went through, with the same values: e.g. deletes the `${name}_removed` files. */
+/** Runs once `save` went through, with the same values: e.g. deletes the files in `files.removed`. */
 export type SubmitRemove = (data: FormValues) => unknown;
 
 /** A submit, waiting for its upload stage. */
