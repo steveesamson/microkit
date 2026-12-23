@@ -11,6 +11,6 @@
 	const { submit } = enterForm();
 </script>
 
-<form {...rest} use:submit={onsubmit}>
+<form {...rest} {@attach submit(onsubmit)}>
 	{@render children()}
 </form>

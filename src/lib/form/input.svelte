@@ -36,7 +36,7 @@
 		id={props.name}
 		name={props.name}
 		value={values[props.name]}
-		use:props.form
+		{@attach props.form()}
 	/>
 {:else if props.type === 'password'}
 	<Password {...props} bind:values bind:errors />

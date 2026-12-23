@@ -113,6 +113,6 @@ export type Microkit<T extends Params> = {
 	reset: (data?: T) => void;
 	/** The form's media list. */
 	files: PendingUploads;
-	/** The raw `form` action, for registering a custom field inside <Form>. */
+	/** The raw `form` attachment, for registering a custom field inside <Form>: `{@attach field({ ... })}`. */
 	field: MicroFormReturn['form'];
 };

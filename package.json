@@ -43,9 +43,9 @@
 	],
 	"type": "module",
 	"peerDependencies": {
-		"@steveesamson/microform": "^2.2.0",
+		"@steveesamson/microform": "^2.3.1",
 		"daisyui": "^5.0.0",
-		"svelte": "^5.0.0",
+		"svelte": "^5.29.0",
 		"tailwindcss": "^4.0.0"
 	},
 	"dependencies": {
@@ -55,7 +55,7 @@
 	"devDependencies": {
 		"@eslint/compat": "^1.2.5",
 		"@eslint/js": "^9.18.0",
-		"@steveesamson/microform": "^2.2.0",
+		"@steveesamson/microform": "^2.3.1",
 		"@sveltejs/adapter-static": "^4.0.2",
 		"@sveltejs/kit": "^3.6.0",
 		"@sveltejs/package": "^3.0.3",

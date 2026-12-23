@@ -10,7 +10,7 @@ Docs and live examples: https://steveesamson.github.io/microkit
 pnpm add @steveesamson/microform @steveesamson/microkit
 ```
 
-Peer dependencies: `svelte` 5, `@steveesamson/microform` 2, `tailwindcss` 4 and `daisyui` 5.
+Peer dependencies: `svelte` 5.29 or later, `@steveesamson/microform` 2.3.1 or later, `tailwindcss` 4 and `daisyui` 5.
 
 ## Styling
 
@@ -57,7 +57,7 @@ Adjust the `@source` path to where your CSS file sits.
 - Fields inside `<Form>` need no `form`, `values` or `errors`.
 - `name` must be a key of `data`, so a typo is a type error. `labelKey` and `valueKey` must be keys of the items.
 - `FormButtons` enables submit when the form is valid, and Cancel resets the form. Pass `ok` or `oncancel` to change that.
-- `values` and `errors` come back read-only, for showing or hiding parts of the form: `{#if values.newsletter}`. `sanity`, `reset` and `files` (the media list) come back too, and `field`, the raw `form` action, for a custom input inside `<Form>`.
+- `values` and `errors` come back read-only, for showing or hiding parts of the form: `{#if values.newsletter}`. `sanity`, `reset` and `files` (the media list) come back too, and `field`, microform's `form` attachment, for a custom input inside `<Form>`: `<input name="nickname" {@attach field({ validations: ['required'] })} />`.
 - Call `ukit()` at the top level of a component's `<script>`, once per component. It shares the form with its fields through Svelte's context, so a second form goes in a component of its own.
 
 ### When the data isn't known upfront

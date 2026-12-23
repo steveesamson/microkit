@@ -31,7 +31,7 @@
 		if (value) {
 			values[name] = value;
 		}
-		form(select, { validateEvent: 'change', validations, label });
+		return form({ validateEvent: 'change', validations, label })(select);
 	});
 </script>
 

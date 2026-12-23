@@ -40,7 +40,10 @@
 	let hasError = $derived(errors[name]);
 	onMount(() => {
 		html = value || values[name] || '';
-		form(editor!, { name, validations, html: true, validateEvent: 'input', label });
+		// Registered here, once html is set; the cleanup unregisters it.
+		return form({ name, validations, html: true, validateEvent: 'input', label })(
+			editor as HTMLDivElement
+		);
 	});
 </script>
 
