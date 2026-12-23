@@ -35,7 +35,7 @@
 	import ImageGallery from '$lib/common/image-gallery.svelte';
 	import { embeddedFileUrls, readEmbed, trackRemovedUploads } from '$lib/utils/quill/embed-data.js';
 	import { planPaste, type MediaBlot } from '$lib/utils/media-url.js';
-	import _uid from '$lib/utils/uid.js';
+	import uid from '$lib/utils/uid.js';
 
 	type Props = {
 		/** Id of the field's label, which names the editing area. */
@@ -400,7 +400,7 @@
 			// An embed takes a line of its own. Break the line first if the paste went into the
 			// middle of one: Quill would add the break itself, but then index would not count it.
 			startLine();
-			const data: EmbedableMedia = { id: _uid(), media: part.media };
+			const data: EmbedableMedia = { id: uid(), media: part.media };
 			quill.insertEmbed(index, part.blot, data, USER);
 			index += 1;
 			lastEmbed = data.id;

@@ -1,0 +1,43 @@
+name: CI
+
+# Checks every pull request and every push to main. Nothing here publishes:
+# releases go through prepare-release.yml and publish.yml (see RELEASING.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Types, lint, tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm run lint
+      - run: pnpm test
+
+      # The docs site and the package (svelte-package, the dist/ import check
+      # and publint). The rebuilt docs/ is not committed.
+      - name: Build
+        env:
+          BASE_PATH: /microkit
+        run: pnpm build

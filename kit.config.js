@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { mdsvex, escapeSvelte } from 'mdsvex';
 import adapter from '@sveltejs/adapter-static';
 import shiki from 'shiki';
@@ -23,31 +24,35 @@ const mdsvexOptions = {
 		}
 	}
 };
-/** @type {import('@sveltejs/kit').Config} */
+/**
+ * SvelteKit and Svelte options for the docs site, passed to sveltekit() in vite.config.ts.
+ * SvelteKit 3 no longer reads svelte.config.js; ESLint imports this file to parse .svelte files.
+ * @type {import('@sveltejs/kit/vite').Config}
+ */
 const config = {
-	// Consult https://svelte.dev/docs/kit/integrations
-	// for more information about preprocessors
 	preprocess: [vitePreprocess(), mdsvex(mdsvexOptions)],
+	extensions: ['.svelte', '.md'],
 
-	kit: {
-		adapter: adapter({
-			// default options are shown
-			outDir: 'docs',
-			pages: 'docs',
-			assets: 'docs',
-			fallback: null,
-			precompress: false
-		}),
-		paths: {
-			// change below to your repo name
-			base: process.argv.includes('dev') ? '' : process.env.BASE_PATH
-		},
-		// SvelteKit stamps each build with the time by default, which renames the docs' entry
-		// files on every build. The package version keeps docs/ unchanged until the site changes.
-		version: { name: pkg.version }
+	// The docs site: a static build into docs/, which GitHub Pages serves from main.
+	adapter: adapter({
+		pages: 'docs',
+		assets: 'docs',
+		precompress: false
+	}),
+	paths: {
+		// The release workflow builds with BASE_PATH=/microkit for GitHub Pages.
+		base: /** @type {'' | `/${string}`} */ (
+			process.argv.includes('dev') ? '' : (process.env.BASE_PATH ?? '')
+		)
 	},
-
-	extensions: ['.svelte', '.md']
+	// SvelteKit stamps each build with the time by default, which renames the docs' entry
+	// files on every build. The package version keeps docs/ unchanged until the site changes.
+	version: { name: pkg.version },
+	// SvelteKit 3 dropped the built-in $lib; the alias keeps it. svelte-package turns it into
+	// relative paths in dist/. (alias is deprecated, so svelte-kit sync warns about it.)
+	alias: {
+		$lib: 'src/lib'
+	}
 };
 
 export default config;
