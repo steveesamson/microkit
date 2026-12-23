@@ -116,7 +116,7 @@
 	});
 </script>
 
-<form use:submit={save}>
+<form {@attach submit(save)}>
 	<RichSelect
 		name="language"
 		label="Language"

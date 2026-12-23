@@ -92,7 +92,7 @@
 		{multiple}
 		bind:this={fileInput}
 		onchange={onSelect}
-		use:form={{ name, validations, validateEvent: 'change', label }}
+		{@attach form({ name, validations, validateEvent: 'change', label })}
 		class="w-full invisible h-px"
 	/>
 	<DropArea

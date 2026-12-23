@@ -612,7 +612,7 @@
 		aria-labelledby={labelledby}
 		class="richEditor bg-base-100 rounded-b-box border-t-0 w-full text-left"
 		data-placeholder={placeholder}
-		use:form={{ name, validations, html: true, validateEvent: 'keyup', label }}
+		{@attach form({ name, validations, html: true, validateEvent: 'keyup', label })}
 		bind:this={editor}
 		onkeydown={onKeyDown}
 	></div>

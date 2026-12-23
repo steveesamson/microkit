@@ -65,7 +65,7 @@
 		{disabled}
 		{...rest}
 		bind:this={instance}
-		use:form={{ validateEvent: 'change', validations, label }}
+		{@attach form({ validateEvent: 'change', validations, label })}
 		class="sr-only"
 		tabindex="-1"
 		aria-hidden="true"

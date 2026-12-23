@@ -64,7 +64,7 @@
 			value={values[name]}
 			autocomplete="off"
 			class="input input-lg grow shadow-none"
-			use:form={{ validateEvent: 'input', validations, label }}
+			{@attach form({ validateEvent: 'input', validations, label })}
 		/>
 		<FieldIconOrButton icon={iconAfter} action={oniconAfter} />
 	</label>

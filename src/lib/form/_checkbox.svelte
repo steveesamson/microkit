@@ -63,7 +63,7 @@
 					value={item[valueKey]}
 					bind:group={values[name]}
 					{onchange}
-					use:form={{ validations, validateEvent: 'change', label }}
+					{@attach form({ validations, validateEvent: 'change', label })}
 					class="checkbox checkbox-md bg-base-100 text-base-content/60"
 				/>
 				<span class="text-base-content/70">{item[labelKey]}</span>

@@ -63,7 +63,7 @@
 				class={['input grow shadow-none', className]}
 				{...rest}
 				bind:this={instance}
-				use:form={{ validateEvent: 'input', validations, label }}
+				{@attach form({ validateEvent: 'input', validations, label })}
 			/>
 			{#if iconAfter}
 				<FieldIconOrButton icon={iconAfter} action={oniconAfter} />
@@ -80,7 +80,7 @@
 			autocomplete="off"
 			{...rest}
 			bind:this={instance}
-			use:form={{ validateEvent: 'input', validations, label }}
+			{@attach form({ validateEvent: 'input', validations, label })}
 			class={['input w-full rounded-md', className, hasError ? 'input-error' : fieldBorder]}
 		/>
 	{/if}

@@ -154,7 +154,7 @@
 	};
 </script>
 
-<form use:submit={save}>
+<form {@attach submit(save)}>
 	{#if allowUpload && canAddMore}
 		<Input
 			type="radio"

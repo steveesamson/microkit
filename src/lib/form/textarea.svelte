@@ -58,6 +58,6 @@
 		autocomplete="off"
 		{rows}
 		class={['textarea w-full rounded-box', className, hasError ? 'textarea-error' : fieldBorder]}
-		use:form={{ validateEvent: 'input', validations, label }}
+		{@attach form({ validateEvent: 'input', validations, label })}
 	></textarea>
 </FormField>
