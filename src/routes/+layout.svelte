@@ -3,33 +3,55 @@
 	import pkg from '../../package.json' with { type: 'json' };
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { latest, versions } from '../doc-versions/index.js';
 
 	const { children } = $props();
 
 	const links = [
-		{ href: '/', label: 'Docs' },
-		{ href: '/kit', label: 'Demo' }
+		{ href: resolve('/[[version]]', {}), route: '/[[version]]', label: 'Docs' },
+		{ href: resolve('/kit'), route: '/kit', label: 'Demo' }
 	] as const;
 	const coreDocs = 'https://steveesamson.github.io/microform';
 	// Route id of the current page, kept in sync as you navigate; marks the active nav link.
 	const path = $derived(page.route.id);
+	// The docs version on screen: the URL's, or the newest at `/` and on other pages.
+	const version = $derived(page.params.version ?? latest);
+
+	const showVersion = (event: Event & { currentTarget: HTMLSelectElement }) => {
+		const next = event.currentTarget.value;
+		goto(
+			next === latest ? resolve('/[[version]]', {}) : resolve('/[[version]]', { version: next })
+		);
+	};
 </script>
 
 <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/90 backdrop-blur">
 	<nav class="navbar mx-auto max-w-4xl gap-2 px-4">
-		<a href={resolve('/')} class="flex flex-1 items-baseline gap-2" aria-label="microkit home">
+		<a
+			href={resolve('/[[version]]', {})}
+			class="flex flex-1 items-baseline gap-2"
+			aria-label="microkit home"
+		>
 			<span class="text-2xl font-bold tracking-tight"
 				>µ<span class="font-normal text-base-content/60">kit</span></span
 			>
-			<span class="badge badge-ghost badge-sm">v{pkg.version}</span>
 		</a>
+		<label class="flex items-center gap-1 text-sm">
+			<span class="sr-only">Docs version</span>
+			<select class="select w-auto select-sm" value={version} onchange={showVersion}>
+				{#each versions as v (v)}
+					<option value={v}>{v}{v === latest ? ' (latest)' : ''}</option>
+				{/each}
+			</select>
+		</label>
 		<ul class="menu menu-horizontal gap-1 p-0">
 			{#each links as link (link.href)}
 				<li>
 					<a
-						href={resolve(link.href)}
-						class={[path === link.href && 'menu-active']}
-						aria-current={path === link.href ? 'page' : undefined}
+						href={link.href}
+						class={[path === link.route && 'menu-active']}
+						aria-current={path === link.route ? 'page' : undefined}
 					>
 						{link.label}
 					</a>
