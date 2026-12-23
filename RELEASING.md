@@ -71,6 +71,10 @@ If the check reports a change you have decided is not breaking in practice, reco
 
 `check` is `value`, `output` or `input`, as shown in the report.
 
+## Checks on every push
+
+The CI workflow ([`ci.yml`](.github/workflows/ci.yml)) runs on pull requests and pushes to `main`: `check`, `lint`, `test` and the build (the docs site and the package, including the check that no `$lib` import is left in `dist/`). It never publishes.
+
 ## One-time setup
 
 - **npm:** on npmjs.com, `@steveesamson/microkit` → Settings → Trusted publishing: add GitHub Actions, repository `steveesamson/microkit`, workflow `publish.yml`.
