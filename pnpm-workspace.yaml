@@ -1,7 +1,7 @@
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@steveesamson/microform@2.3.1'
+  - '@steveesamson/microform@2.3.2'
 overrides:
   # Security fixes for transitive dev dependencies (pnpm audit). These change
   # only this repository's lockfile, not what apps that install microkit get.
