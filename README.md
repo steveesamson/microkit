@@ -106,7 +106,7 @@ Adjust the `@source` path to where your CSS file sits.
 - Self-contained components, imported directly: `ImageForm`, `VideoForm` and `DocumentForm` (each runs its own form), and `Dialog` and `Prompt`.
 - `submitter(submitted).upload(…).save(…).remove(…)`, which runs a submit through those three stages of saving a form with `RichEditor`s, in order, as a promise.
 - Types: `Microkit`, `MicrokitProps`, `KitFormProps`, `KitFormButtonsProps`, and shared ones such as `ChoiceItem`, `IconType` and `FormMedia`. Core's types come from `@steveesamson/microform`.
-- Icons are a subpath export, one file each, under `@steveesamson/microkit/icons/`.
+- Icons are a subpath export, one file each, under `@steveesamson/microkit/icons/`. Import them with or without the `.svelte` extension (up to 3.0.1, only without).
 
 ## Developing
 
