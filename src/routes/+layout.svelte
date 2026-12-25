@@ -17,6 +17,7 @@
 	const path = $derived(page.route.id);
 	// The docs version on screen: the URL's, or the newest at `/` and on other pages.
 	const version = $derived(page.params.version ?? latest);
+	const onDocs = $derived(page.route.id === '/[[version]]');
 
 	const showVersion = (event: Event & { currentTarget: HTMLSelectElement }) => {
 		const next = event.currentTarget.value;
@@ -27,7 +28,7 @@
 </script>
 
 <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/90 backdrop-blur">
-	<nav class="navbar mx-auto max-w-4xl gap-2 px-4">
+	<nav class="navbar mx-auto max-w-7xl gap-2 px-4">
 		<a
 			href={resolve('/[[version]]', {})}
 			class="flex flex-1 items-baseline gap-2"
@@ -62,11 +63,16 @@
 	</nav>
 </header>
 
-<main class="mx-auto max-w-4xl px-4 py-10">
-	<!-- Typography for the markdown pages; live examples opt out with `not-prose`. -->
-	<article class="prose max-w-none prose-headings:scroll-mt-20 prose-pre:rounded-box">
+<!-- The docs page lays out its own contents sidebar and article; other pages are one column. -->
+<main class={['mx-auto px-4 py-10', onDocs ? 'max-w-7xl' : 'max-w-4xl']}>
+	{#if onDocs}
 		{@render children()}
-	</article>
+	{:else}
+		<!-- Typography for the markdown pages; live examples opt out with `not-prose`. -->
+		<article class="prose max-w-none prose-headings:scroll-mt-20 prose-pre:rounded-box">
+			{@render children()}
+		</article>
+	{/if}
 </main>
 
 <footer class="footer footer-center border-t border-base-300 p-6 text-sm text-base-content/60">
