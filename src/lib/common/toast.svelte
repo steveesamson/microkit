@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
-	import type { UseEvent } from 'svesta';
 	import CheckmarkCircled from '$lib/icons/checkmark-circled.svelte';
 	import ErrorIcon from '$lib/icons/error.svelte';
+	import type { ToastEvent } from '$lib/types.js';
 
 	type Props = {
-		/** The event to show, e.g. `useEvents<string>('toast')`: its `value` as a success, its `error` as an error. */
-		toast: UseEvent<string>;
+		/** The event to show, e.g. svesta's `useEvents<string>('toast')`: its `value` as a success, its `error` as an error. */
+		toast: ToastEvent;
 	};
 	const { toast }: Props = $props();
 

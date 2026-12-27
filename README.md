@@ -10,7 +10,7 @@ Docs and live examples: https://steveesamson.github.io/microkit
 pnpm add @steveesamson/microform @steveesamson/microkit
 ```
 
-Peer dependencies: `svelte` 5.29 or later, `@steveesamson/microform` 2.3.1 or later, `tailwindcss` 4 and `daisyui` 5. `svesta` 1.0.4 or later is optional: only `Toast` needs it.
+Peer dependencies: `svelte` 5.29 or later, `@steveesamson/microform` 2.3.1 or later, `tailwindcss` 4 and `daisyui` 5.
 
 ## Styling
 
@@ -103,9 +103,9 @@ Adjust the `@source` path to where your CSS file sits.
 ## Exports
 
 - `ukit` (the default export, also named `microkit`). The form's fields and buttons come only from it: `Form`, `Input` (every `<input>`: text-like, password, file, hidden, and radio and checkbox groups by `type`), `Select`, `Textarea`, `RichText`, `RichEditor`, `ReadOnly` and `FormButtons`.
-- Self-contained components, imported directly: `ImageForm`, `VideoForm` and `DocumentForm` (each runs its own form), and `Dialog`, `Prompt` and `Toast` (shows a [svesta](https://steveesamson.github.io/svesta) event's message; needs `svesta` installed).
+- Self-contained components, imported directly: `ImageForm`, `VideoForm` and `DocumentForm` (each runs its own form), and `Dialog`, `Prompt` and `Toast` (shows the message of an event, such as one from [svesta](https://steveesamson.github.io/svesta)).
 - `submitter(submitted).upload(…).save(…).remove(…)`, which runs a submit through those three stages of saving a form with `RichEditor`s, in order, as a promise.
-- Types: `Microkit`, `MicrokitProps`, `KitFormProps`, `KitFormButtonsProps`, and shared ones such as `ChoiceItem`, `IconType` and `FormMedia`. Core's types come from `@steveesamson/microform`.
+- Types: `Microkit`, `MicrokitProps`, `KitFormProps`, `KitFormButtonsProps`, and shared ones such as `ChoiceItem`, `IconType`, `FormMedia` and `ToastEvent`. Core's types come from `@steveesamson/microform`.
 - Icons are a subpath export, one file each, under `@steveesamson/microkit/icons/`. Import them with or without the `.svelte` extension (up to 3.0.1, only without).
 
 ## Developing

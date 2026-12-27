@@ -32,7 +32,7 @@ The components are styled with Tailwind CSS v4 and daisyUI 5, which your app pro
 
 Adjust the `@source` path to where your CSS file sits. `RichEditor` brings its own editor styles.
 
-Peer dependencies: `svelte` 5.29 or later, `@steveesamson/microform` 2.3.1 or later, `tailwindcss` 4 and `daisyui` 5. `svesta` 1.0.4 or later is optional: only [`Toast`](#toast) needs it.
+Peer dependencies: `svelte` 5.29 or later, `@steveesamson/microform` 2.3.1 or later, `tailwindcss` 4 and `daisyui` 5.
 
 ### Upgrading from 2.x
 
@@ -580,15 +580,15 @@ To tell the user how the action went, follow the prompt with a [toast](#toast-af
 
 ## Toast
 
-A short message at the bottom of the screen, for the outcome of an action. It shows a [svesta](https://steveesamson.github.io/svesta) event, so any component can set the message without passing it up to where the toast is. Install svesta to use it: `pnpm add svesta`.
+A short message at the bottom of the screen, for the outcome of an action. It shows an event that any component can set, without passing the message up to where the toast is. The easiest way to make one is [svesta](https://steveesamson.github.io/svesta)'s `useEvents`, which the examples below use: `pnpm add svesta`. It isn't required: see [Toast without svesta](#toast-without-svesta).
 
 <ToastDemo />
 
-| Prop    | Type               | Default  | Description                                                           |
-| ------- | ------------------ | -------- | --------------------------------------------------------------------- |
-| `toast` | `UseEvent<string>` | required | The event to show: its `value` as a success, its `error` as an error. |
+| Prop    | Type         | Default  | Description                                                           |
+| ------- | ------------ | -------- | --------------------------------------------------------------------- |
+| `toast` | `ToastEvent` | required | The event to show: its `value` as a success, its `error` as an error. |
 
-The type parameter of `UseEvent` is the type of the message, so it is `string`, whatever the event is called.
+A `ToastEvent` is `{ value?: string, error?: string, clear() }`. svesta's `useEvents<string>('toast')` returns one. Its type parameter is the type of the message, so it is `string`, whatever the event is called.
 
 ### Setting it up
 
@@ -704,6 +704,37 @@ Close the prompt first, so it doesn't cover the message:
 	Its comments are deleted with it.
 </Prompt>
 ```
+
+### Toast without svesta
+
+Any object with the shape of `ToastEvent` works. It must be reactive, or the toast won't update, so build it with `$state` in a `.svelte.ts` file:
+
+```ts
+// toast.svelte.ts
+import type { ToastEvent } from '@steveesamson/microkit';
+
+class AppToast implements ToastEvent {
+	value = $state<string>();
+	error = $state<string>();
+
+	success(message: string) {
+		this.clear();
+		this.value = message;
+	}
+	fail(message: string) {
+		this.clear();
+		this.error = message;
+	}
+	clear() {
+		this.value = undefined;
+		this.error = undefined;
+	}
+}
+
+export const toast = new AppToast();
+```
+
+Give it to the `Toast` in the root layout, `<Toast {toast} />`, and import it wherever a message is set: `toast.success('Profile updated.')`.
 
 ## submitter
 

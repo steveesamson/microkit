@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { useEvents } from 'svesta';
-import { Toast } from '$lib/index.js';
+import { Toast, type ToastEvent } from '$lib/index.js';
 import ToastNoRunes from './toast-no-runes.svelte';
 
 // svesta keeps one event per name: a name per test keeps them apart.
 let count = 0;
 const setup = () => {
+	// A real svesta event, type-checked against ToastEvent, so a change in svesta's shape is caught.
 	const toast = useEvents<string>(`toast-${++count}`);
 	return { toast, ...render(Toast, { toast }) };
 };
@@ -87,6 +88,24 @@ describe('Toast', () => {
 			expect(toast.value).toBeUndefined();
 		}
 	);
+
+	it('takes any reactive object with the shape of ToastEvent', async () => {
+		class AppToast implements ToastEvent {
+			value = $state<string>();
+			error = $state<string>();
+			clear() {
+				this.value = undefined;
+				this.error = undefined;
+			}
+		}
+		const toast = new AppToast();
+		render(Toast, { toast });
+		toast.value = 'Saved';
+		await tick();
+		expect(shown()?.textContent?.trim()).toBe('Saved');
+		await fireEvent.click(shown()!);
+		expect(toast.value).toBeUndefined();
+	});
 
 	it('clears the event when unmounted', async () => {
 		const { toast, unmount } = setup();
