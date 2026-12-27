@@ -29,13 +29,6 @@
 			},
 			threshold
 		);
-		document.addEventListener(
-			'scroll',
-			() => {
-				console.log('body scroll...');
-			},
-			{ passive: true }
-		);
 		return exitScroll;
 	});
 </script>
