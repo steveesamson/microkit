@@ -18,7 +18,7 @@
 </script>
 
 <section class="flex flex-col gap-2 my-4 sm:flex-row sm:items-center sm:justify-center w-full">
-	<button class="btn btn-secondary px-8" type="button" onclick={oncancel}>
+	<button class="btn btn-soft px-8" type="button" onclick={oncancel}>
 		<Cancel class="h-3 w-3" />
 		<span class="label">Cancel</span>
 	</button>
