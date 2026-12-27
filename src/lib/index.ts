@@ -14,6 +14,9 @@ export { default as DocumentForm } from './form/rich-editor/document-form.svelte
 export { default as Dialog } from './common/dialog.svelte';
 export { default as Prompt } from './common/prompt.svelte';
 
+// Toast: shows the message or error of a svesta event.
+export { default as Toast } from './common/toast.svelte';
+
 // Saving a form with RichEditors: submitter runs the app's upload, save and remove stages in order.
 export { submitter } from './utils/submitter.js';
 export type {
