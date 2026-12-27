@@ -44,13 +44,13 @@
 			</p>
 		</div>
 		<div class="controls flex gap-4 p-4 justify-center items-center border-t border-base-300 my-4">
-			<button type="button" class="btn btn-dash" onclick={onno}>
+			<button type="button" class="btn btn-soft" onclick={onno}>
 				<Cancel class="w-[1em] h-1[em]" />
 				<span>
 					{noLabel}
 				</span>
 			</button>
-			<button type="button" class="btn btn-error text-white" onclick={onyes}>
+			<button type="button" class="btn btn-primary" onclick={onyes}>
 				<CheckmarkCircled class="w-[1em] h-1[em]" />
 				<span>
 					{yesLabel}

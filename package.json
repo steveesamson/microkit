@@ -1,6 +1,6 @@
 {
 	"name": "@steveesamson/microkit",
-	"version": "3.0.2",
+	"version": "3.1.1",
 	"description": "Svelte 5 forms with less wiring: microkit() wraps @steveesamson/microform and returns ready-made, typed field components (fields, rich editor, media forms), styled with Tailwind and daisyUI.",
 	"scripts": {
 		"dev": "vite dev",
@@ -85,6 +85,7 @@
 		"shiki": "^0.14.7",
 		"svelte": "^5.46.1",
 		"svelte-check": "^4.0.0",
+		"svesta": "^1.3.1",
 		"tailwindcss": "^4.3.5",
 		"typescript": "~6.0.3",
 		"typescript-eslint": "^8.20.0",

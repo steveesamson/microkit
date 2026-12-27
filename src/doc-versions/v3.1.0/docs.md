@@ -1,6 +1,8 @@
 <script>
 	import Demo from './demo.svelte';
 	import MediaDemo from './media-demo.svelte';
+	import PromptDemo from './prompt-demo.svelte';
+	import ToastDemo from './toast-demo.svelte';
 </script>
 
 <svelte:head>
@@ -153,7 +155,7 @@ Each field comes from `ukit()` and goes inside its `<Form>`. The examples below 
 </script>
 ```
 
-The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog`, `Prompt`, `ImageGallery`, `Scrollable` and `ScrollableWrapper`, are named exports of `@steveesamson/microkit`, as is `submitter`, for saving a form with a `RichEditor`. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
+The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog`, `Prompt` and `Toast`, are named exports of `@steveesamson/microkit`, as is `submitter`, for saving a form with a `RichEditor`. Icons are a subpath export, one file each: `import Envelope from '@steveesamson/microkit/icons/envelope.svelte'`.
 
 ## Input
 
@@ -449,66 +451,290 @@ A modal built on the native `<dialog>`, with a title bar and a close button. Esc
 
 ## Prompt
 
-A yes/no question in a modal. Escape counts as "no". Set `show` back to `false` in both `onyes` and `onno`.
+A yes-or-no question in a modal, for confirming an action before it runs. Like `Dialog`, it is built on the native `<dialog>`, so the page behind it can't be used until it is answered.
 
-| Prop       | Type         | Default          | Description                              |
-| ---------- | ------------ | ---------------- | ---------------------------------------- |
-| `title`    | `string`     | `'Prompt title'` | The question's heading.                  |
-| `show`     | `boolean`    | `false`          | Opens and closes the prompt.             |
-| `onyes`    | `() => void` | required         | Called by the "yes" button.              |
-| `onno`     | `() => void` | required         | Called by the "no" button and on Escape. |
-| `yesLabel` | `string`     | `'Proceed'`      | Text of the "yes" button.                |
-| `noLabel`  | `string`     | `'Cancel'`       | Text of the "no" button.                 |
-| `children` | `Snippet`    | required         | The question itself.                     |
+<PromptDemo />
+
+| Prop       | Type         | Default          | Description                                                     |
+| ---------- | ------------ | ---------------- | --------------------------------------------------------------- |
+| `title`    | `string`     | `'Prompt title'` | The question, in bold above the text.                           |
+| `show`     | `boolean`    | `false`          | Opens and closes the prompt.                                    |
+| `yesLabel` | `string`     | `'Proceed'`      | Text of the confirm button.                                     |
+| `noLabel`  | `string`     | `'Cancel'`       | Text of the cancel button.                                      |
+| `onyes`    | `() => void` | none             | Called when the confirm button is clicked.                      |
+| `onno`     | `() => void` | none             | Called when the cancel button is clicked, or Escape is pressed. |
+| `children` | `Snippet`    | required         | The text under the title: what happens if the answer is yes.    |
+
+- **Close it yourself.** Neither button closes the prompt: set `show` back to `false` in both `onyes` and `onno`.
+- A click outside the box does nothing, so a question can't be dismissed by accident.
+- The text goes in a `<p>`. Keep to inline content such as `<strong>` or a link, not lists, headings or other paragraphs.
+
+### Asking before an action
+
+Open the prompt where the action would have run, and run the action in `onyes`:
 
 ```svelte
-<Prompt title="Remove file" {show} yesLabel="Remove" onyes={remove} onno={() => (show = false)}>
-	Remove this file for good?
+<script lang="ts">
+	import { Prompt } from '@steveesamson/microkit';
+
+	const { onsignout }: { onsignout: () => void } = $props();
+	let asking = $state(false);
+
+	const signOut = () => {
+		asking = false;
+		onsignout();
+	};
+</script>
+
+<button type="button" class="btn" onclick={() => (asking = true)}>Sign out</button>
+
+<Prompt
+	title="Sign out?"
+	yesLabel="Sign out"
+	noLabel="Stay"
+	show={asking}
+	onyes={signOut}
+	onno={() => (asking = false)}
+>
+	You will need your password to sign in again.
 </Prompt>
 ```
 
-## ImageGallery
+### One prompt for a list
 
-Pages through images in a `Dialog`, with previous and next buttons, the left and right arrow keys, and a strip of thumbnails. With a single image, only the image shows.
-
-| Prop      | Type                 | Default    | Description                                                                               |
-| --------- | -------------------- | ---------- | ----------------------------------------------------------------------------------------- |
-| `media`   | `PreviewableMedia[]` | required   | The images. The type comes from `@steveesamson/microform`. Each `url` must be unique.     |
-| `start`   | `number`             | `0`        | Which image shows first on opening, by position in `media`.                               |
-| `caption` | `string`             | `'Images'` | Shown in the title bar.                                                                   |
-| `show`    | `boolean`            | `false`    | Opens and closes the gallery.                                                             |
-| `onclose` | `() => void`         | required   | Called on Escape, the close button and a click outside. Set `show` back to `false` there. |
+A list needs one prompt, not one per row. Keep the item being asked about in state: the prompt is open while there is one, and its text can name it. The demo above works this way.
 
 ```svelte
-<ImageGallery media={images} start={2} caption="Holiday" {show} onclose={() => (show = false)} />
+<script lang="ts">
+	import { Prompt } from '@steveesamson/microkit';
+
+	type User = { id: number; name: string };
+	let { users = $bindable() }: { users: User[] } = $props();
+	let leaving = $state<User>();
+
+	const remove = () => {
+		users = users.filter((user) => user.id !== leaving?.id);
+		leaving = undefined;
+	};
+</script>
+
+{#each users as user (user.id)}
+	<p>
+		{user.name}
+		<button type="button" class="btn btn-sm" onclick={() => (leaving = user)}>Remove</button>
+	</p>
+{/each}
+
+<Prompt
+	title="Remove this user?"
+	yesLabel="Remove"
+	show={!!leaving}
+	onyes={remove}
+	onno={() => (leaving = undefined)}
+>
+	<strong>{leaving?.name}</strong> will lose access to this project.
+</Prompt>
 ```
 
-## Scrollable and ScrollableWrapper
+### Confirming before a form is saved
 
-`Scrollable` is an area that scrolls vertically and can load more as it nears the end. `ScrollableWrapper` is a full-height column to put it in, along with anything that should stay put, such as a header. The wrapper takes its height from its parent, so the parent needs one.
-
-`ScrollableWrapper` takes `children` and `class`. `Scrollable` takes:
-
-| Prop        | Type          | Default  | Description                                                                                                         |
-| ----------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `onmore`    | `() => void`  | none     | Called on each scroll event within `threshold` of the end, so it can run several times: ignore calls while loading. |
-| `threshold` | `number`      | `0`      | How far from the end, in pixels, `onmore` starts being called.                                                      |
-| `scroller`  | `HTMLElement` | none     | The scrolling element, with `bind:scroller`.                                                                        |
-| `class`     | `ClassValue`  | none     | Extra classes for the scrolling element.                                                                            |
-| `children`  | `Snippet`     | required | The content.                                                                                                        |
-
-Set the CSS variable `--scrollable-height` to give `Scrollable` a height of its own.
+Hold what was submitted until the answer, then save it. The form keeps its values if the answer is no:
 
 ```svelte
-<div class="h-96">
-	<ScrollableWrapper>
-		<header>Messages</header>
-		<Scrollable threshold={100} onmore={loadMore}>
-			{#each messages as message (message.id)}<p>{message.text}</p>{/each}
-		</Scrollable>
-	</ScrollableWrapper>
-</div>
+<script lang="ts">
+	import ukit, { Prompt } from '@steveesamson/microkit';
+	import CheckmarkCircled from '@steveesamson/microkit/icons/checkmark-circled.svelte';
+	import type { FormSubmitData } from '@steveesamson/microform';
+
+	const { onsend }: { onsend: (data: FormSubmitData['data']) => void } = $props();
+	const { Form, Textarea, FormButtons } = ukit({ data: { message: '' } });
+	let pending = $state.raw<FormSubmitData>();
+
+	const ask = (submitted: FormSubmitData) => {
+		pending = submitted;
+	};
+	const send = () => {
+		if (pending) onsend(pending.data);
+		pending = undefined;
+	};
+</script>
+
+<Form onsubmit={ask}>
+	<Textarea name="message" validations={['required']} />
+	<FormButtons Icon={CheckmarkCircled} label="Send" />
+</Form>
+
+<Prompt
+	title="Send to everyone?"
+	yesLabel="Send"
+	noLabel="Keep editing"
+	show={!!pending}
+	onyes={send}
+	onno={() => (pending = undefined)}
+>
+	This message goes to every member and can't be unsent.
+</Prompt>
 ```
+
+To tell the user how the action went, follow the prompt with a [toast](#toast-after-a-prompt).
+
+## Toast
+
+A short message at the bottom of the screen, for the outcome of an action. It shows an event that any component can set, without passing the message up to where the toast is. The easiest way to make one is [svesta](https://steveesamson.github.io/svesta)'s `useEvents`, which the examples below use: `pnpm add svesta`. It isn't required: see [Toast without svesta](#toast-without-svesta).
+
+<ToastDemo />
+
+| Prop    | Type         | Default  | Description                                                           |
+| ------- | ------------ | -------- | --------------------------------------------------------------------- |
+| `toast` | `ToastEvent` | required | The event to show: its `value` as a success, its `error` as an error. |
+
+A `ToastEvent` is `{ value?: string, error?: string, clear() }`. svesta's `useEvents<string>('toast')` returns one. Its type parameter is the type of the message, so it is `string`, whatever the event is called.
+
+### Setting it up
+
+Put one `Toast` near the root of your app, such as in the root layout, and give it the event:
+
+```svelte
+<!-- +layout.svelte -->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { Toast } from '@steveesamson/microkit';
+	import { useEvents } from 'svesta';
+
+	const { children }: { children: Snippet } = $props();
+	const toast = useEvents<string>('toast');
+</script>
+
+{@render children()}
+<Toast {toast} />
+```
+
+### Showing a message
+
+In any component, get the event by the same name and set it. `value` shows a success and `error` shows an error:
+
+```svelte
+<script lang="ts">
+	import { useEvents } from 'svesta';
+
+	const toast = useEvents<string>('toast');
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText(location.href);
+			toast.value = 'Link copied.';
+		} catch {
+			toast.error = 'The link could not be copied.';
+		}
+	};
+</script>
+
+<button type="button" class="btn" onclick={copy}>Copy link</button>
+```
+
+- The message goes away after 10 seconds, or when it is clicked. To take it away sooner, call `toast.clear()`.
+- There is one message at a time. Setting `value` drops the `error` and the other way round, and a new message replaces the one showing and gets its own 10 seconds.
+- With the `Toast` in the root layout, a message set just before going to another page still shows there.
+- `Toast` clears the event when a message goes away and when it unmounts.
+- An open `Dialog` or `Prompt` covers the toast, as the browser puts modals above everything else. Close it before setting the message.
+
+### Toast after saving a form
+
+```svelte
+<script lang="ts">
+	import ukit from '@steveesamson/microkit';
+	import CheckmarkCircled from '@steveesamson/microkit/icons/checkmark-circled.svelte';
+	import type { FormSubmitData } from '@steveesamson/microform';
+	import { useEvents } from 'svesta';
+
+	const toast = useEvents<string>('toast');
+	const { Form, Input, FormButtons } = ukit({ data: { name: '', email: '' } });
+	let busy = $state(false);
+
+	const save = async ({ data }: FormSubmitData) => {
+		busy = true;
+		try {
+			const response = await fetch('/api/profile', { method: 'PUT', body: JSON.stringify(data) });
+			if (response.ok) toast.value = 'Profile updated.';
+			else toast.error = 'Your profile could not be updated.';
+		} catch {
+			toast.error = 'You seem to be offline. Try again later.';
+		} finally {
+			busy = false;
+		}
+	};
+</script>
+
+<Form onsubmit={save}>
+	<Input name="name" validations={['required']} />
+	<Input name="email" validations={['required', 'email']} />
+	<FormButtons Icon={CheckmarkCircled} label="Save" {busy} />
+</Form>
+```
+
+### Toast after a prompt
+
+Close the prompt first, so it doesn't cover the message:
+
+```svelte
+<script lang="ts">
+	import { Prompt } from '@steveesamson/microkit';
+	import { useEvents } from 'svesta';
+
+	const { id }: { id: string } = $props();
+	const toast = useEvents<string>('toast');
+	let asking = $state(false);
+
+	const remove = async () => {
+		asking = false;
+		const response = await fetch(`/api/articles/${id}`, { method: 'DELETE' });
+		if (response.ok) toast.value = 'Article deleted.';
+		else toast.error = 'The article could not be deleted.';
+	};
+</script>
+
+<button type="button" class="btn" onclick={() => (asking = true)}>Delete</button>
+
+<Prompt
+	title="Delete this article?"
+	yesLabel="Delete"
+	show={asking}
+	onyes={remove}
+	onno={() => (asking = false)}
+>
+	Its comments are deleted with it.
+</Prompt>
+```
+
+### Toast without svesta
+
+Any object with the shape of `ToastEvent` works. It must be reactive, or the toast won't update, so build it with `$state` in a `.svelte.ts` file:
+
+```ts
+// toast.svelte.ts
+import type { ToastEvent } from '@steveesamson/microkit';
+
+class AppToast implements ToastEvent {
+	value = $state<string>();
+	error = $state<string>();
+
+	success(message: string) {
+		this.clear();
+		this.value = message;
+	}
+	fail(message: string) {
+		this.clear();
+		this.error = message;
+	}
+	clear() {
+		this.value = undefined;
+		this.error = undefined;
+	}
+}
+
+export const toast = new AppToast();
+```
+
+Give it to the `Toast` in the root layout, `<Toast {toast} />`, and import it wherever a message is set: `toast.success('Profile updated.')`.
 
 ## submitter
 

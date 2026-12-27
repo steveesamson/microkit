@@ -224,3 +224,13 @@ export type SelectProps<T extends ChoiceItem = ChoiceItem> = FieldBaseProps & {
 	/** Starting value, written to `values` when the field mounts. */
 	value?: string | number;
 };
+
+/**
+ * What `Toast` shows: `value` as a success, `error` as an error. It must be reactive for the toast
+ * to update. svesta's `useEvents<string>()` returns one.
+ */
+export type ToastEvent = {
+	readonly value?: string;
+	readonly error?: string;
+	clear(): void;
+};

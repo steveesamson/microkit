@@ -19,6 +19,9 @@ export { default as ImageGallery } from './common/image-gallery.svelte';
 export { default as Scrollable } from './common/scrollable.svelte';
 export { default as ScrollableWrapper } from './common/scrollable-wrapper.svelte';
 
+// Toast: shows the message or error of an event, such as one of svesta's.
+export { default as Toast } from './common/toast.svelte';
+
 // Saving a form with RichEditors: submitter runs the app's upload, save and remove stages in order.
 export { submitter } from './utils/submitter.js';
 export type {
@@ -46,7 +49,8 @@ export type {
 	EmbedableMedia,
 	EmbedableCode,
 	TextInputType,
-	ChoiceItem
+	ChoiceItem,
+	ToastEvent
 } from './types.js';
 
 // Icons are a subpath export: import Envelope from '@steveesamson/microkit/icons/envelope.svelte'.

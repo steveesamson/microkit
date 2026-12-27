@@ -20,4 +20,11 @@ let objectUrlCount = 0;
 URL.createObjectURL = vi.fn(() => `blob:test/${++objectUrlCount}`);
 URL.revokeObjectURL = vi.fn();
 
+// jsdom has no Web Animations, which Svelte's transitions run on: finish each one at once.
+Element.prototype.animate = vi.fn(() => {
+	const animation = { cancel: vi.fn(), currentTime: 0, onfinish: null as (() => void) | null };
+	queueMicrotask(() => animation.onfinish?.());
+	return animation as unknown as Animation;
+});
+
 // add more mocks here if you need them
