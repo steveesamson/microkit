@@ -4,6 +4,7 @@ import adapter from '@sveltejs/adapter-static';
 import shiki from 'shiki';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { readFileSync } from 'node:fs';
+import { headingIds } from './src/doc-versions/heading-ids.js';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -16,6 +17,7 @@ const getHighlighter = () => (highlighterPromise ??= shiki.getHighlighter({ them
 /** @type {import('mdsvex').MdsvexOptions} */
 const mdsvexOptions = {
 	extensions: ['.md'],
+	rehypePlugins: [headingIds],
 	highlight: {
 		highlighter: async (code, lang = 'text') => {
 			const highlighter = await getHighlighter();

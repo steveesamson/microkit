@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { latest } from '../../doc-versions/index.js';
+	import { INTRODUCTION } from '../../doc-versions/heading-ids.js';
 
 	const { data } = $props();
 
@@ -13,44 +14,26 @@
 	let sections = $state.raw<Section[]>([]);
 	let tocOpen = $state(false);
 
-	const slugify = (text: string) =>
-		text
-			.toLowerCase()
-			.replace(/[`'"]/g, '')
-			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-|-$/g, '') || 'section';
-
 	// Headings that start a section, and the headings listed under it in the contents.
 	const SECTION = ['H1', 'H2'];
 	const SUB = ['H3'];
 
 	/**
 	 * Splits the rendered markdown into one section per `#` (after the title) and `##` heading (the text before
-	 * the first one is the introduction), lists `###` headings under their section, and gives
-	 * those headings ids for links. The page is rendered whole, so it still reads top to bottom
-	 * without JavaScript.
+	 * the first one is the introduction), and lists `###` headings under their section. Their ids
+	 * come from the compiled markdown (heading-ids.js). The page is rendered whole, so it still
+	 * reads top to bottom without JavaScript.
 	 */
 	const split = (root: HTMLElement) => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to one split, never rendered
-		const used = new Set<string>();
-		const idFor = (heading: Element) => {
-			const base = slugify(heading.textContent ?? '');
-			let id = base;
-			for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
-			used.add(id);
-			heading.id = id;
-			return id;
-		};
-		const list: Section[] = [{ id: 'introduction', title: 'Introduction', subs: [], nodes: [] }];
-		used.add('introduction');
+		const list: Section[] = [{ id: INTRODUCTION, title: 'Introduction', subs: [], nodes: [] }];
 		let titled = false; // the first `#` is the page's title, part of the introduction
 		for (const node of root.children) {
 			if (node.tagName === 'H1' && !titled) {
 				titled = true;
 			} else if (SECTION.includes(node.tagName)) {
-				list.push({ id: idFor(node), title: node.textContent ?? '', subs: [], nodes: [] });
+				list.push({ id: node.id, title: node.textContent ?? '', subs: [], nodes: [] });
 			} else if (SUB.includes(node.tagName)) {
-				list.at(-1)!.subs.push({ id: idFor(node), title: node.textContent ?? '' });
+				list.at(-1)!.subs.push({ id: node.id, title: node.textContent ?? '' });
 			}
 			list.at(-1)!.nodes.push(node);
 		}
