@@ -88,7 +88,7 @@ If the check reports a change you have decided is not breaking in practice, reco
 
 ## Checks on every push
 
-The CI workflow ([`ci.yml`](.github/workflows/ci.yml)) runs on pull requests and pushes to `main`: `check`, `lint`, `test` and the build (the docs site and the package, including the check that no `$lib` import is left in `dist/`). It never publishes.
+The CI workflow ([`ci.yml`](.github/workflows/ci.yml)) runs on pull requests and pushes to `main`: `check`, `lint`, `test` and the build (the docs site and the package, including the checks that no `$lib` import is left in `dist/` and that bundlers keep the files the rich editor needs). It never publishes.
 
 ## One-time setup
 

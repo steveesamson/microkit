@@ -43,7 +43,8 @@
 		"!dist/**/*.spec.*"
 	],
 	"sideEffects": [
-		"**/*.css"
+		"**/*.css",
+		"**/utils/quill/*"
 	],
 	"type": "module",
 	"peerDependencies": {
