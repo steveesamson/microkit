@@ -25,6 +25,17 @@
 	const id = $props.id();
 
 	let hasError = $derived(errors[name]);
+	// bind:group needs a list. Given the form's text it searches inside it, so "-14" also ticked 1.
+	const checked = {
+		get values(): string[] {
+			return String(values[name] ?? '')
+				.split(',')
+				.filter(Boolean);
+		},
+		set values(next: string[]) {
+			values[name] = next.join(',');
+		}
+	};
 
 	onMount(() => {
 		// The form keeps a checkbox group's value as the checked values joined by commas.
@@ -60,8 +71,8 @@
 				<input
 					type="checkbox"
 					{name}
-					value={item[valueKey]}
-					bind:group={values[name]}
+					value={String(item[valueKey])}
+					bind:group={checked.values}
 					{onchange}
 					{@attach form({ validations, validateEvent: 'change', label })}
 					class="checkbox checkbox-md bg-base-100 text-base-content/60"
