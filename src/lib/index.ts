@@ -13,6 +13,11 @@ export { default as DocumentForm } from './form/rich-editor/document-form.svelte
 // Dialogs.
 export { default as Dialog } from './common/dialog.svelte';
 export { default as Prompt } from './common/prompt.svelte';
+export { default as ImageGallery } from './common/image-gallery.svelte';
+
+// Scrolling: ScrollableWrapper fills its parent, Scrollable is the area in it that scrolls.
+export { default as Scrollable } from './common/scrollable.svelte';
+export { default as ScrollableWrapper } from './common/scrollable-wrapper.svelte';
 
 // Toast: shows the message or error of an event, such as one of svesta's.
 export { default as Toast } from './common/toast.svelte';
