@@ -48,10 +48,11 @@
 
 <svelte:window bind:innerHeight={wh} />
 <dialog bind:this={dialog} class="modal" onclose={onClose} onclick={onBackdrop}>
+	<!-- Only in: fading out, even while closed, would keep the page this is on until it ends. -->
 	<section
 		class={['modal-box bg-base-100 drop-shadow-lg p-0 overflow-visible', className]}
 		bind:offsetHeight={dh}
-		transition:fade
+		in:fade
 	>
 		<header
 			class="bg-base-100 text-base-content m-0 p-3 flex items-center gap-4 border-b border-b-base-300 rounded-t-box"
