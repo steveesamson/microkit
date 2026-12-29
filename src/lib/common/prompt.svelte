@@ -30,10 +30,8 @@
 </script>
 
 <dialog bind:this={dialog} class="modal" onclose={onClose}>
-	<section
-		class="modal-box bg-base-100 drop-shadow-lg p-0 overflow-visible max-inline-85"
-		transition:fade
-	>
+	<!-- Only in: fading out, even while closed, would keep the page this is on until it ends. -->
+	<section class="modal-box bg-base-100 drop-shadow-lg p-0 overflow-visible max-inline-85" in:fade>
 		<QuestionMark
 			class="bg-orange-300 text-white w-17.5 h-17.5 rounded-full mt-[-7%] mx-auto mb-2 p-2"
 		/>
