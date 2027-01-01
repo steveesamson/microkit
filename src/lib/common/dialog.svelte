@@ -26,6 +26,7 @@
 		closeOnBackdrop = false,
 		headerExtra
 	}: Props = $props();
+	const titleId = $props.id();
 	let wh = $state<number>(0);
 	let dh = $state<number>(0);
 	let dialog = $state<HTMLDialogElement>();
@@ -47,21 +48,28 @@
 </script>
 
 <svelte:window bind:innerHeight={wh} />
-<dialog bind:this={dialog} class="modal" onclose={onClose} onclick={onBackdrop}>
+<dialog
+	bind:this={dialog}
+	class="modal"
+	aria-labelledby={titleId}
+	onclose={onClose}
+	onclick={onBackdrop}
+>
 	<!-- Only in: fading out, even while closed, would keep the page this is on until it ends. -->
+	<!-- The box is never taller than the window, so it scrolls under its header: a tall form's buttons can be reached. -->
 	<section
-		class={['modal-box bg-base-100 drop-shadow-lg p-0 overflow-visible', className]}
+		class={['modal-box bg-base-100 drop-shadow-lg p-0 overflow-y-auto scroll-pt-20', className]}
 		bind:offsetHeight={dh}
 		in:fade
 	>
 		<header
-			class="bg-base-100 text-base-content m-0 p-3 flex items-center gap-4 border-b border-b-base-300 rounded-t-box"
+			class="sticky top-0 z-10 bg-base-100 text-base-content m-0 p-3 flex items-center gap-4 border-b border-b-base-300 rounded-t-box"
 		>
-			<h1 class="text-lg font-semibold flex-1 ps-2 truncate">{title}</h1>
+			<h1 id={titleId} class="text-lg font-semibold flex-1 min-w-0 ps-2 wrap-anywhere">{title}</h1>
 			{@render headerExtra?.()}
 			<button
 				type="button"
-				class="btn btn-sm btn-circle btn-ghost text-base-content/30 hover:text-base-content"
+				class="btn btn-sm btn-circle btn-ghost text-base-content/70 hover:text-base-content"
 				onclick={onclose}
 				aria-label="Close dialog"
 			>

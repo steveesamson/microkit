@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { describedBy } from '$lib/form/common/field-aria.js';
 	import type { ClassValue } from 'svelte/elements';
 	import FormField from './common/form-field.svelte';
 
@@ -25,6 +26,7 @@
 		role="textbox"
 		aria-readonly="true"
 		aria-labelledby={`${id}-label`}
+		aria-describedby={describedBy(id, { subText })}
 		class={[
 			'textarea border-dashed bg-base-100 gap-0 overflow-hidden w-full rounded-box text-left',
 			fieldBorder,

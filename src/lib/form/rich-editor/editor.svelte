@@ -33,6 +33,7 @@
 	import { hydrateMedia } from '$lib/utils/media.svelte.js';
 	import Prompt from '$lib/common/prompt.svelte';
 	import ImageGallery from '$lib/common/image-gallery.svelte';
+	import { namePickers } from '$lib/utils/quill/name-pickers.js';
 	import { embeddedFileUrls, readEmbed, trackRemovedUploads } from '$lib/utils/quill/embed-data.js';
 	import { planPaste, type MediaBlot } from '$lib/utils/media-url.js';
 	import uid from '$lib/utils/uid.js';
@@ -40,6 +41,8 @@
 	type Props = {
 		/** Id of the field's label, which names the editing area. */
 		labelledby?: string;
+		/** What fieldAria() gives for the field: put on the editing area, which Quill makes. */
+		aria?: Record<string, string | boolean | undefined>;
 		form: FormAction;
 		validations?: Validator[];
 		hasError?: boolean;
@@ -77,6 +80,7 @@
 
 	let {
 		labelledby,
+		aria = {},
 		form,
 		validations,
 		content,
@@ -106,6 +110,14 @@
 	let toolbar = $derived<HTMLElement | undefined>(toolBarEl);
 	let quill = $state<QuillType>(),
 		editor = $state<HTMLElement>();
+	// Set once Quill has made it: what the field says about itself can change after that.
+	let editingArea = $state<Element>();
+	$effect(() => {
+		for (const [attribute, value] of Object.entries(aria)) {
+			if (value === undefined) editingArea?.removeAttribute(attribute);
+			else editingArea?.setAttribute(attribute, String(value));
+		}
+	});
 
 	let deletingMedia = $state<ClickData>();
 	let captureMedia = $state<MediaDialog>();
@@ -569,7 +581,10 @@
 			editable.setAttribute('role', 'textbox');
 			editable.setAttribute('aria-multiline', 'true');
 			editable.setAttribute('aria-labelledby', labelledby);
+			editingArea = editable;
 		}
+
+		if (toolbar) namePickers(toolbar);
 
 		if (ops) {
 			quill.setContents(ops, window.Quill.sources.SILENT);

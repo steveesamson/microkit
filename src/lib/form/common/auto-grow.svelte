@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import type { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 
@@ -12,6 +13,8 @@
 		html?: string;
 		class?: ClassValue;
 		hasError?: boolean;
+		/** What fieldAria() gives for the field. */
+		aria?: ReturnType<typeof fieldAria>;
 	};
 	let {
 		id,
@@ -20,6 +23,7 @@
 		html = '',
 		placeholder,
 		hasError,
+		aria,
 		class: className = ''
 	}: Props = $props();
 
@@ -38,6 +42,7 @@
 	role="textbox"
 	aria-multiline="true"
 	aria-labelledby={id ? `${id}-label` : undefined}
+	{...aria}
 	class={[
 		'contenteditable textarea rounded-box w-full text-left',
 		className,
@@ -54,7 +59,7 @@
 		content: attr(data-placeholder);
 		display: inline;
 		font-weight: 400;
-		color: #6a7181;
+		color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
 	}
 	[contenteditable='true'] :global(*) {
 		text-align: left;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FormField from '$lib/form/common/form-field.svelte';
+	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import type {
 		FormAction,
 		FormErrors,
@@ -124,6 +125,7 @@
 		}
 	});
 	let hasError = $derived(errors[name]);
+	const aria = $derived(fieldAria(id, { subText, error: hasError, validations }));
 	onMount(() => {
 		if (value && !values[name]) {
 			values[name] = value;
@@ -139,6 +141,7 @@
 <FormField {id} {...{ name, errors, validations, labeless, label, subText }}>
 	<Editor
 		labelledby={`${id}-label`}
+		{aria}
 		{...availableTools}
 		{multiple}
 		{hasError}

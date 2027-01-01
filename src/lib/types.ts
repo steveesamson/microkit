@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import type { ClassValue, HTMLInputAttributes } from 'svelte/elements';
+import type { ClassValue, HTMLInputAttributes, HTMLSelectAttributes } from 'svelte/elements';
 import type {
 	FormAction,
 	FormErrors,
@@ -142,6 +142,8 @@ export type TextInputProps = FieldBaseProps &
 export type PasswordInputProps = FieldBaseProps & {
 	type: 'password';
 	placeholder?: string;
+	/** What a browser may fill in, e.g. `'new-password'`. Defaults to `'off'`. */
+	autocomplete?: HTMLInputAttributes['autocomplete'];
 	/** Starting value, written to `values` when the field mounts. */
 	value?: string;
 };
@@ -221,6 +223,8 @@ export type SelectProps<T extends ChoiceItem = ChoiceItem> = FieldBaseProps & {
 	valueKey?: keyof NoInfer<T> & string;
 	/** Text of the empty first option. */
 	placeholder?: string;
+	/** What a browser may fill in, e.g. `'country'`. Not set by default. */
+	autocomplete?: HTMLSelectAttributes['autocomplete'];
 	/** Starting value, written to `values` when the field mounts. */
 	value?: string | number;
 };

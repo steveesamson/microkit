@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
 	import type { TextInputProps } from '$lib/types.js';
 	import FormField from './common/form-field.svelte';
@@ -34,6 +35,14 @@
 		}
 	};
 	let hasError = $derived(errors[name]);
+	const aria = $derived(
+		fieldAria(id, {
+			subText,
+			error: hasError,
+			validations,
+			describedby: rest['aria-describedby']
+		})
+	);
 	onMount(() => {
 		if (value) {
 			values[name] = value;
@@ -62,6 +71,7 @@
 				autocomplete="off"
 				class={['input grow shadow-none', className]}
 				{...rest}
+				{...aria}
 				bind:this={instance}
 				{@attach form({ validateEvent: 'input', validations, label })}
 			/>
@@ -79,6 +89,7 @@
 			value={values[name]}
 			autocomplete="off"
 			{...rest}
+			{...aria}
 			bind:this={instance}
 			{@attach form({ validateEvent: 'input', validations, label })}
 			class={['input w-full rounded-md', className, hasError ? 'input-error' : fieldBorder]}

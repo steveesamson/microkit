@@ -4,9 +4,11 @@
 	import ChevronRight from '$lib/icons/chevron-right.svelte';
 	import type { PreviewableMedia } from '$lib/types.js';
 
+	/** `alt` says what the image shows, for who cannot see it. Left out, its file name is read. */
+	type GalleryImage = PreviewableMedia & { alt?: string };
 	type Props = {
 		/** The images to page through. */
-		media: PreviewableMedia[];
+		media: GalleryImage[];
 		/** Which image shows first, by position in `media`. */
 		start?: number;
 		caption?: string;
@@ -63,7 +65,7 @@
 		{#if current}
 			<img
 				src={current.url}
-				alt={current.fileName ?? `Image ${index + 1} of ${media.length}`}
+				alt={current.alt ?? current.fileName ?? `Image ${index + 1} of ${media.length}`}
 				class="max-h-[60vh] max-w-full object-contain rounded-box"
 			/>
 		{/if}
@@ -98,7 +100,7 @@
 							i === index ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100'
 						]}
 						onclick={() => (index = i)}
-						aria-label={`Show image ${i + 1} of ${media.length}`}
+						aria-label={`Show image ${i + 1} of ${media.length}${item.alt ? `: ${item.alt}` : ''}`}
 						aria-current={i === index}
 					>
 						<img src={item.url} alt="" class="size-full object-cover" />

@@ -7,8 +7,10 @@
 	type Props = {
 		/** The event to show, e.g. svesta's `useEvents<string>('toast')`: its `value` as a success, its `error` as an error. */
 		toast: ToastEvent;
+		/** Keep an error until it is closed. By default it goes after ten seconds, like a success. */
+		keepErrors?: boolean;
 	};
-	const { toast }: Props = $props();
+	const { toast, keepErrors = false }: Props = $props();
 
 	/** How long a message stays, in ms. */
 	const DURATION = 10000;
@@ -16,9 +18,14 @@
 	const isError = $derived(!!toast.error);
 	const message = $derived(toast.error || toast.value);
 
+	// What has the mouse or the keyboard on it is being read, or is about to be closed.
+	let pointed = $state(false);
+	let focused = $state(false);
+
 	// Reads the event itself, not `message`: the same text set again restarts the countdown.
 	$effect(() => {
 		if (!toast.error && !toast.value) return;
+		if (pointed || focused || (keepErrors && toast.error)) return;
 		const timer = setTimeout(() => toast.clear(), DURATION);
 		return () => clearTimeout(timer);
 	});
@@ -43,6 +50,11 @@
 			]}
 			title="Dismiss"
 			onclick={() => toast.clear()}
+			onmouseenter={() => (pointed = true)}
+			onmouseleave={() => (pointed = false)}
+			onfocusin={() => (focused = true)}
+			onfocusout={() => (focused = false)}
+			{@attach () => () => (pointed = focused = false)}
 			transition:fade
 		>
 			{#if isError}

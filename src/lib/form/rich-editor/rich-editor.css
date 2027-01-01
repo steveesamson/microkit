@@ -4,8 +4,9 @@
  * Copyright (c) 2014, Jason Chen
  * Copyright (c) 2013, salesforce.com
  */
-:root {
-	--color-inactive: #6a7181;
+:root,
+[data-theme] {
+	--color-inactive: color-mix(in oklab, var(--color-base-content) 70%, transparent);
 	/* var(--color-neutral-500); */
 }
 .ql-container {

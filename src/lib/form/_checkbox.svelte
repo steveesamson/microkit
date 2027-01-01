@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends ChoiceItem">
-	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { choiceBorder, fieldBorder } from '$lib/form/common/field-style.js';
 	import { onMount } from 'svelte';
 	import type { ChoiceItem, CheckboxInputProps } from '$lib/types.js';
 	import FormField from './common/form-field.svelte';
@@ -49,6 +49,7 @@
 <FormField
 	{id}
 	group
+	saysRequired
 	{...{ name, label, validations, labeless, errors, subText }}
 	class={[
 		// Without a label, the group sits bare: no box around the choices.
@@ -67,7 +68,9 @@
 		]}
 	>
 		{#each items as item (item[valueKey])}
-			<label class={['label flex flex-row items-center gap-x-3', !labeless && 'mb-3']}>
+			<label
+				class={['label flex flex-row items-center gap-x-3 whitespace-normal', !labeless && 'mb-3']}
+			>
 				<input
 					type="checkbox"
 					{name}
@@ -75,7 +78,8 @@
 					bind:group={checked.values}
 					{onchange}
 					{@attach form({ validations, validateEvent: 'change', label })}
-					class="checkbox checkbox-md bg-base-100 text-base-content/60"
+					aria-invalid={hasError ? true : undefined}
+					class={['checkbox checkbox-md shrink-0 bg-base-100 text-base-content/60', choiceBorder]}
 				/>
 				<span class="text-base-content/70">{item[labelKey]}</span>
 			</label>

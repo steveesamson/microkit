@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
-	import type { ClassValue } from 'svelte/elements';
+	import type { ClassValue, HTMLTextareaAttributes } from 'svelte/elements';
 	import type { FormAction, FormErrors, FormValues, Validator } from '$lib/types.js';
 	import FormField from './common/form-field.svelte';
 
@@ -19,6 +20,8 @@
 		labeless?: boolean;
 		class?: ClassValue;
 		onkeydown?: (e: KeyboardEvent) => void;
+		/** What a browser may fill in, e.g. `'street-address'`. Defaults to `'off'`. */
+		autocomplete?: HTMLTextareaAttributes['autocomplete'];
 	};
 
 	let {
@@ -33,6 +36,7 @@
 		subText,
 		labeless = false,
 		rows = 6,
+		autocomplete = 'off',
 		class: className,
 		...rest
 	}: Props = $props();
@@ -40,6 +44,7 @@
 	const id = $props.id();
 
 	let hasError = $derived(errors[name]);
+	const aria = $derived(fieldAria(id, { subText, error: hasError, validations }));
 
 	onMount(() => {
 		if (value) {
@@ -55,7 +60,8 @@
 		{name}
 		{placeholder}
 		value={values[name]}
-		autocomplete="off"
+		{autocomplete}
+		{...aria}
 		{rows}
 		class={['textarea w-full rounded-box', className, hasError ? 'textarea-error' : fieldBorder]}
 		{@attach form({ validateEvent: 'input', validations, label })}

@@ -14,35 +14,42 @@
 		busyText?: string;
 	};
 	let { oncancel, onsubmit, Icon, busy, ok, label, busyText = 'Busy...' }: Props = $props();
-	let disabled = $derived(!ok || busy);
+	const click = (e: Event) => {
+		if (!busy) onsubmit?.(e);
+	};
 </script>
 
 <section class="flex flex-col gap-2 my-4 sm:flex-row sm:items-center sm:justify-center w-full">
 	<button class="btn btn-soft px-8" type="button" onclick={oncancel}>
 		<Cancel class="h-3 w-3" />
-		<span class="label">Cancel</span>
+		<span class="label text-inherit">Cancel</span>
 	</button>
-	{#if onsubmit}
+	<!-- One button throughout, so the keyboard keeps its place. Busy, it does nothing, but is not
+		 disabled: that too would take the keyboard from it. -->
+	<button
+		class={['btn btn-primary px-8', busy && 'busy']}
+		type={onsubmit || busy ? 'button' : 'submit'}
+		disabled={!ok && !busy}
+		aria-disabled={busy || undefined}
+		onclick={click}
+	>
 		{#if busy}
-			<label class="btn btn-primary px-8">
-				<Spinner class="h-4 w-4" />
-				<span class="label">{busyText}</span>
-			</label>
-		{:else}
-			<button class="btn btn-primary px-8" {disabled} type="button" onclick={onsubmit}>
-				<Icon class="h-4 w-4" />
-				<span class="label">{label}</span>
-			</button>
-		{/if}
-	{:else if busy}
-		<label class="btn btn-primary px-8">
 			<Spinner class="h-4 w-4" />
-			<span class="label">{busyText}</span>
-		</label>
-	{:else}
-		<button class="btn btn-primary px-8" {disabled} type="submit">
+		{:else}
 			<Icon class="h-4 w-4" />
-			<span class="label">{label}</span>
-		</button>
-	{/if}
+		{/if}
+		<span class="label text-inherit">{busy ? busyText : label}</span>
+	</button>
+	<!-- Always in the page, so screen readers announce it when it fills. -->
+	<span class="sr-only" role="status">{busy ? busyText : ''}</span>
 </section>
+
+<style>
+	/* daisyUI greys out what has aria-disabled, and its words with it: busy is to be read. */
+	.busy {
+		background-color: var(--color-primary);
+		border-color: var(--color-primary);
+		color: var(--color-primary-content);
+		cursor: progress;
+	}
+</style>
