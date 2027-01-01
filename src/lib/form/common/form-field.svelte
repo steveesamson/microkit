@@ -4,6 +4,7 @@
 	import Star from '$lib/icons/star.svelte';
 	import { describedBy, fieldAria, isRequired } from './field-aria.js';
 	import type { Validator, FormErrors } from '$lib/types.js';
+	import Announcer from '$lib/common/announcer.svelte';
 	import makeName from '$lib/utils/make-name.js';
 
 	type Props = {
@@ -56,6 +57,7 @@
 			? { role: group, ...fieldAria(id, field) }
 			: { 'aria-describedby': describedBy(id, field, saysRequired) };
 	});
+	let announcer: Announcer | undefined = $state();
 	const labelId = $derived(id ? `${id}-label` : undefined);
 </script>
 
@@ -70,6 +72,8 @@
 <!-- min-w-0: a fieldset is otherwise never narrower than its content, and runs off a phone. -->
 <fieldset
 	{...aria}
+	oninput={() => announcer?.hold()}
+	onfocusout={() => announcer?.now()}
 	class={[
 		'fieldset text-left form-field w-full max-w-full min-w-0 mt-4',
 		name && `name_${name}`,
@@ -104,9 +108,10 @@
 		<span id={id && `${id}-required`} hidden>Required</span>
 	{/if}
 	{@render children()}
+	<Announcer text={error} bind:this={announcer} />
 </fieldset>
 {#if error}
-	<p class="error text-error text-sm text-left" id={id && `${id}-error`} role="alert">
+	<p class="error text-error text-sm text-left" id={id && `${id}-error`}>
 		{error}
 	</p>
 {/if}
@@ -115,10 +120,5 @@
 	/* The error colour as it is can be too light for small words: daisyUI's own is. */
 	.error {
 		color: color-mix(in oklab, var(--color-error) 60%, var(--color-base-content));
-	}
-	/* daisyUI fades a placeholder to half, too faint to read. */
-	.form-field :global(::placeholder) {
-		color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
-		opacity: 1;
 	}
 </style>

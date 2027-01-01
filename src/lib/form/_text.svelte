@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { fieldBorder, fieldPlaceholder } from '$lib/form/common/field-style.js';
 	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
 	import type { TextInputProps } from '$lib/types.js';
@@ -40,7 +40,7 @@
 			subText,
 			error: hasError,
 			validations,
-			describedby: rest['aria-describedby']
+			own: rest
 		})
 	);
 	onMount(() => {
@@ -69,7 +69,7 @@
 				{placeholder}
 				value={values[name]}
 				autocomplete="off"
-				class={['input grow shadow-none', className]}
+				class={['input grow shadow-none', fieldPlaceholder, className]}
 				{...rest}
 				{...aria}
 				bind:this={instance}
@@ -92,7 +92,12 @@
 			{...aria}
 			bind:this={instance}
 			{@attach form({ validateEvent: 'input', validations, label })}
-			class={['input w-full rounded-md', className, hasError ? 'input-error' : fieldBorder]}
+			class={[
+				'input w-full rounded-md',
+				fieldPlaceholder,
+				className,
+				hasError ? 'input-error' : fieldBorder
+			]}
 		/>
 	{/if}
 </FormField>

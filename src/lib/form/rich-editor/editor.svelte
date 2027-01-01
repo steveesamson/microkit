@@ -33,6 +33,7 @@
 	import { hydrateMedia } from '$lib/utils/media.svelte.js';
 	import Prompt from '$lib/common/prompt.svelte';
 	import ImageGallery from '$lib/common/image-gallery.svelte';
+	import type { fieldAria } from '$lib/form/common/field-aria.js';
 	import { namePickers } from '$lib/utils/quill/name-pickers.js';
 	import { embeddedFileUrls, readEmbed, trackRemovedUploads } from '$lib/utils/quill/embed-data.js';
 	import { planPaste, type MediaBlot } from '$lib/utils/media-url.js';
@@ -42,7 +43,7 @@
 		/** Id of the field's label, which names the editing area. */
 		labelledby?: string;
 		/** What fieldAria() gives for the field: put on the editing area, which Quill makes. */
-		aria?: Record<string, string | boolean | undefined>;
+		aria?: Partial<ReturnType<typeof fieldAria>>;
 		form: FormAction;
 		validations?: Validator[];
 		hasError?: boolean;
@@ -114,7 +115,7 @@
 	let editingArea = $state<Element>();
 	$effect(() => {
 		for (const [attribute, value] of Object.entries(aria)) {
-			if (value === undefined) editingArea?.removeAttribute(attribute);
+			if (value == null) editingArea?.removeAttribute(attribute);
 			else editingArea?.setAttribute(attribute, String(value));
 		}
 	});

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { fieldBorder, fieldPlaceholder } from '$lib/form/common/field-style.js';
 	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
 	import type { ClassValue, HTMLTextareaAttributes } from 'svelte/elements';
@@ -44,7 +44,7 @@
 	const id = $props.id();
 
 	let hasError = $derived(errors[name]);
-	const aria = $derived(fieldAria(id, { subText, error: hasError, validations }));
+	const aria = $derived(fieldAria(id, { subText, error: hasError, validations, own: rest }));
 
 	onMount(() => {
 		if (value) {
@@ -63,7 +63,12 @@
 		{autocomplete}
 		{...aria}
 		{rows}
-		class={['textarea w-full rounded-box', className, hasError ? 'textarea-error' : fieldBorder]}
+		class={[
+			'textarea w-full rounded-box',
+			fieldPlaceholder,
+			className,
+			hasError ? 'textarea-error' : fieldBorder
+		]}
 		{@attach form({ validateEvent: 'input', validations, label })}
 	></textarea>
 </FormField>

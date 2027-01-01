@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { fieldBorder, fieldPlaceholder } from '$lib/form/common/field-style.js';
 	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
 	import type { PasswordInputProps } from '$lib/types.js';
@@ -67,7 +67,7 @@
 			value={values[name]}
 			{autocomplete}
 			{...aria}
-			class="input input-lg grow shadow-none"
+			class={['input input-lg grow shadow-none', fieldPlaceholder]}
 			{@attach form({ validateEvent: 'input', validations, label })}
 		/>
 		<FieldIconOrButton icon={iconAfter} action={oniconAfter} />

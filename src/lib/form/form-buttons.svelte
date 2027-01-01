@@ -2,6 +2,7 @@
 	import type { IconComponent } from '$lib/types.js';
 	import type { Component } from 'svelte';
 	import Cancel from '$lib/icons/cancel.svelte';
+	import Announcer from '$lib/common/announcer.svelte';
 	import Spinner from '$lib/icons/spinner.svelte';
 
 	type Props = {
@@ -14,8 +15,17 @@
 		busyText?: string;
 	};
 	let { oncancel, onsubmit, Icon, busy, ok, label, busyText = 'Busy...' }: Props = $props();
+	let button: HTMLButtonElement;
+	// Saved, a form is often reset, and then not valid. A button that is disabled while the keyboard
+	// is on it loses it, so that waits until the keyboard has gone elsewhere.
+	let held = $state(false);
+	$effect(() => {
+		if (busy) held = document.activeElement === button;
+	});
+	/** It does nothing, but keeps the keyboard. */
+	const idle = $derived(busy || (held && !ok));
 	const click = (e: Event) => {
-		if (!busy) onsubmit?.(e);
+		if (!idle) onsubmit?.(e);
 	};
 </script>
 
@@ -28,10 +38,12 @@
 		 disabled: that too would take the keyboard from it. -->
 	<button
 		class={['btn btn-primary px-8', busy && 'busy']}
-		type={onsubmit || busy ? 'button' : 'submit'}
-		disabled={!ok && !busy}
-		aria-disabled={busy || undefined}
+		bind:this={button}
+		type={onsubmit || idle ? 'button' : 'submit'}
+		disabled={!ok && !idle}
+		aria-disabled={idle || undefined}
 		onclick={click}
+		onblur={() => (held = false)}
 	>
 		{#if busy}
 			<Spinner class="h-4 w-4" />
@@ -40,8 +52,8 @@
 		{/if}
 		<span class="label text-inherit">{busy ? busyText : label}</span>
 	</button>
-	<!-- Always in the page, so screen readers announce it when it fills. -->
-	<span class="sr-only" role="status">{busy ? busyText : ''}</span>
+	<!-- A short wait: what is over at once need not be told. -->
+	<Announcer text={busy ? busyText : ''} wait={150} />
 </section>
 
 <style>

@@ -1,4 +1,8 @@
+import type { AriaAttributes } from 'svelte/elements';
 import type { Validator } from '$lib/types.js';
+
+type AriaInvalid = AriaAttributes['aria-invalid'];
+type AriaRequired = AriaAttributes['aria-required'];
 
 type Field = {
 	/** The field's hint, if it has one. */
@@ -6,8 +10,8 @@ type Field = {
 	/** The field's error, while it has one. */
 	error?: unknown;
 	validations?: Validator[];
-	/** Ids the app itself describes the field by: they come first. */
-	describedby?: string | null;
+	/** The attributes the app itself put on the field: they stay, and its ids come first. */
+	own?: Record<string, unknown>;
 };
 
 export const isRequired = (validations?: Validator[]) => !!validations?.includes('required');
@@ -18,11 +22,11 @@ export const isRequired = (validations?: Validator[]) => !!validations?.includes
  */
 export const describedBy = (
 	id: string,
-	{ subText, error, validations, describedby }: Field,
+	{ subText, error, validations, own }: Field,
 	saysRequired = false
 ) =>
 	[
-		describedby,
+		own?.['aria-describedby'],
 		saysRequired && isRequired(validations) && `${id}-required`,
 		subText && `${id}-hint`,
 		error && `${id}-error`
@@ -33,6 +37,6 @@ export const describedBy = (
 /** What a screen reader needs to know of a field, for a control that is a textbox, a list or a radiogroup. */
 export const fieldAria = (id: string, field: Field) => ({
 	'aria-describedby': describedBy(id, field),
-	'aria-invalid': field.error ? true : undefined,
-	'aria-required': isRequired(field.validations) || undefined
+	'aria-invalid': field.error ? true : (field.own?.['aria-invalid'] as AriaInvalid),
+	'aria-required': isRequired(field.validations) || (field.own?.['aria-required'] as AriaRequired)
 });

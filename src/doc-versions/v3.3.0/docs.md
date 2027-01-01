@@ -161,9 +161,10 @@ The other components, `ImageForm`, `VideoForm`, `DocumentForm`, `Dialog`, `Promp
 
 The components are made to meet WCAG 2.2 AA with daisyUI's `light` and `dark` themes. With a theme of your own, check its colours.
 
-- **Fields.** A screen reader is told a field's label, its hint (`subText`), that it is required, and its error. An error is announced when it appears.
-- **Dialogs.** `Dialog` and `Prompt` are named by their `title`, so make it say what they are for. They hold the keyboard while they are open and give it back. A tall one scrolls.
-- **Busy.** `FormButtons` announces `busyText`, and the keyboard keeps its place.
+- **Fields.** A screen reader is told a field's label, its hint (`subText`), that it is required, and its error. An error is announced once: when the typing stops for a second, or when the field is left. What you set yourself on an `Input` (`aria-describedby`, `aria-invalid`, `aria-required`) stays.
+- **Dialogs.** `Dialog` and `Prompt` are named by their `title`, so make it say what they are for. They hold the keyboard while they are open and give it back. A tall one scrolls, so nothing can stick out of its box. If yours has to, such as a menu, pass `Dialog` the class `overflow-visible!` and keep it short.
+- **Busy.** `FormButtons` announces `busyText`, and the keyboard keeps its place, also when the form is reset after it is saved.
+- **Radio groups** have the role `radiogroup`, not `group`: a test that looks for one by its role has to ask for that.
 
 What is left to you:
 

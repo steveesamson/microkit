@@ -25,6 +25,24 @@ const controls = {
 type Field = keyof typeof controls;
 const fields = Object.keys(controls) as Field[];
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const type = async (value: string) => {
+	await fireEvent.input(controls.email(), { target: { value } });
+	await settle();
+};
+/** Collects what the live regions say, which is gone from them soon after. */
+const listen = () => {
+	const all: string[] = [];
+	new MutationObserver(() => {
+		for (const region of document.querySelectorAll('[aria-live]')) {
+			const words = region.textContent!.trim();
+			if (words && words !== all.at(-1)) all.push(words);
+			else if (!words && all.at(-1) !== '') all.push('');
+		}
+	}).observe(document.body, { subtree: true, childList: true, characterData: true });
+	return () => all.filter(Boolean);
+};
+
 const setup = async (props = {}) => {
 	const view = render(KitAccessibility, props);
 	await settle();
@@ -50,23 +68,68 @@ describe('a field', () => {
 		}
 	});
 
-	it('announces its error and is described by it', async () => {
+	it('is not valid, and is described by its error, while it has one', async () => {
 		await setup();
 		expect(controls.email()).not.toHaveAttribute('aria-invalid');
-		await fireEvent.input(controls.email(), { target: { value: 'ada' } });
-		await settle();
-		const error = screen.getByRole('alert');
-		expect(error).toHaveTextContent(/valid email/i);
+		await type('ada');
+		const error = screen.getByText(/valid email/i);
 		expect(controls.email()).toHaveAttribute('aria-invalid', 'true');
 		expect(controls.email()).toHaveAccessibleDescription(
 			expect.stringContaining(error.textContent!.trim())
 		);
 
-		await fireEvent.input(controls.email(), { target: { value: 'ada@example.com' } });
-		await settle();
-		expect(screen.queryByRole('alert')).toBeNull();
+		await type('ada@example.com');
+		expect(screen.queryByText(/valid email/i)).toBeNull();
 		expect(controls.email()).not.toHaveAttribute('aria-invalid');
 		expect(controls.email()).toHaveAccessibleDescription('Mine Hint of email');
+	});
+
+	it('announces its error once the typing stops, and once only', async () => {
+		await setup();
+		const said = listen();
+		for (const words of ['a', 'ad', 'ada']) {
+			await type(words);
+			await pause(600);
+		}
+		expect(said()).toEqual([]);
+		await pause(600);
+		expect(said()).toEqual(['Email should be a valid email.']);
+		await type('ada@');
+		await pause(1500);
+		expect(said()).toHaveLength(1);
+
+		// Put right and wrong again, it is told again.
+		await type('ada@example.com');
+		await type('ada@');
+		await pause(1500);
+		expect(said()).toHaveLength(2);
+	}, 10_000);
+
+	it('announces its error at once when it is left', async () => {
+		await setup();
+		const said = listen();
+		await type('ada');
+		await fireEvent.focusOut(controls.email());
+		await settle();
+		expect(said()).toEqual(['Email should be a valid email.']);
+	});
+
+	it('has its error in the page once, but for the moment it is announced', async () => {
+		await setup();
+		await type('ada');
+		expect(screen.getAllByText(/valid email/i)).toHaveLength(1);
+		await pause(1200);
+		await pause(2200);
+		expect(screen.getAllByText(/valid email/i)).toHaveLength(1);
+	}, 10_000);
+
+	it('keeps what the app itself says of it', async () => {
+		const own = { 'aria-invalid': 'true', 'aria-required': 'true', 'aria-describedby': 'mine' };
+		render(KitAccessibility, { own });
+		await settle();
+		expect(controls.email()).toHaveAttribute('aria-invalid', 'true');
+		expect(controls.about()).toHaveAttribute('aria-invalid', 'true');
+		expect(controls.about()).toHaveAccessibleDescription('Mine Hint of about');
 	});
 
 	it('marks a group that has an error', async () => {
@@ -77,7 +140,7 @@ describe('a field', () => {
 		await fireEvent.click(box);
 		await settle();
 		expect(controls.days()).toHaveAccessibleDescription(
-			expect.stringContaining(screen.getByRole('alert').textContent!.trim())
+			expect.stringMatching(/days is mandatory/i)
 		);
 		for (const each of screen.getAllByRole('checkbox'))
 			expect(each).toHaveAttribute('aria-invalid', 'true');
@@ -117,23 +180,43 @@ describe('a field', () => {
 });
 
 describe('FormButtons', () => {
+	const submit = () => screen.getByRole('button', { name: /^(Save|Saving)$/ });
+
 	it('keeps the submit button, and the keyboard on it, while busy', async () => {
 		const onsubmit = vi.fn();
-		const { rerender } = await setup({ onsubmit });
-		const button = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
-		button.disabled = false;
+		const { rerender } = await setup({ onsubmit, ok: true });
+		const button = submit();
 		button.focus();
+		const said = listen();
 		await rerender({ busy: true });
 		expect(document.activeElement).toBe(button);
 		expect(button).toHaveAccessibleName('Saving');
 		expect(button).toHaveAttribute('aria-disabled', 'true');
-		expect(button.disabled).toBe(false);
-		expect(screen.getByRole('status')).toHaveTextContent('Saving');
+		expect(button).toBeEnabled();
+		expect(screen.getAllByText('Saving')).toHaveLength(1);
+		await pause(300);
+		expect(said()).toEqual(['Saving']);
 		await fireEvent.click(button);
 		await settle();
 		expect(onsubmit).not.toHaveBeenCalled();
-		await rerender({ busy: false });
-		expect(screen.getByRole('status').textContent).toBe('');
+	});
+
+	it('keeps the keyboard when the form is not valid any more after it', async () => {
+		const onsubmit = vi.fn();
+		const { rerender } = await setup({ onsubmit, ok: true });
+		const button = submit();
+		button.focus();
+		await rerender({ busy: true });
+		await rerender({ busy: false, ok: false });
+		expect(document.activeElement).toBe(button);
+		expect(button).toBeEnabled();
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		await fireEvent.click(button);
+		expect(onsubmit).not.toHaveBeenCalled();
+		button.blur();
+		await settle();
+		expect(button).toBeDisabled();
+		expect(button).not.toHaveAttribute('aria-disabled');
 	});
 });
 

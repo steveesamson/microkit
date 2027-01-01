@@ -11,3 +11,9 @@ export const fieldBorder = 'border border-base-content/50 shadow-none';
 
 /** The edge of an empty radio button or checkbox, which is all there is to find it by. */
 export const choiceBorder = 'border-base-content/55';
+
+/**
+ * daisyUI fades a placeholder to half, too faint to read. With :where(), any placeholder:text-* in the
+ * app's own classes wins over this.
+ */
+export const fieldPlaceholder = '[:where(&)::placeholder]:text-base-content/70';

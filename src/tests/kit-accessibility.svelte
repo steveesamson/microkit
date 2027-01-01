@@ -3,8 +3,8 @@
 	import ukit from '$lib/index.js';
 	import Check from '$lib/icons/checkmark-circled.svelte';
 
-	type Props = { busy?: boolean; onsubmit?: () => void };
-	const { busy = false, onsubmit = () => {} }: Props = $props();
+	type Props = { busy?: boolean; ok?: boolean; onsubmit?: () => void; own?: object };
+	const { busy = false, ok, onsubmit = () => {}, own = {} }: Props = $props();
 
 	const { Form, Input, Select, Textarea, RichText, RichEditor, ReadOnly, FormButtons } = ukit({
 		data: {
@@ -36,6 +36,7 @@
 		validations={['required', 'email']}
 		autocomplete="email"
 		aria-describedby="mine"
+		{...own}
 	/>
 	<Input
 		name="secret"
@@ -59,6 +60,7 @@
 		subText="Hint of about"
 		{validations}
 		autocomplete="street-address"
+		{...own}
 	/>
 	<RichText name="story" label="Story" subText="Hint of story" {validations} />
 	<RichEditor name="article" label="Article" subText="Hint of article" {validations} />
@@ -73,5 +75,5 @@
 		{validations}
 	/>
 	<ReadOnly name="code" label="Code" subText="Hint of code" value="A1" />
-	<FormButtons label="Save" busyText="Saving" Icon={Check} {busy} />
+	<FormButtons label="Save" busyText="Saving" Icon={Check} {busy} {ok} />
 </Form>
