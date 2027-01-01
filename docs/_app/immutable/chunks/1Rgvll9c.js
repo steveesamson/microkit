@@ -1,1 +1,0 @@
-import e from"./iR7BAArm.js";import{a as t,i as n}from"./CthsIA63.js";var r=e.import(`blots/block/embed`),i=class extends r{static blotName=`image`;static tagName=`figure`;static create(e){let n=super.create(e);return t(n,e,`image`),n}static value(e){return n(e)}};e.register(i);
