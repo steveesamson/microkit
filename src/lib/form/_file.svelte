@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { FileInputProps, PreviewableMedia } from '$lib/types.js';
+	import { describedBy } from './common/field-aria.js';
 	import FormField from './common/form-field.svelte';
 	import MediaList from './common/media-list.svelte';
 	import DropArea from './common/drop-area.svelte';
@@ -40,6 +41,7 @@
 		)
 	);
 	const hasError = $derived(errors[name]);
+	const describedby = $derived(describedBy(id, { subText, error: hasError, validations }, true));
 
 	export const reset = () => {
 		if (instance) {
@@ -54,7 +56,7 @@
 	};
 </script>
 
-<FormField {id} {...{ name, label, validations, labeless, subText, errors }}>
+<FormField {id} saysRequired {...{ name, label, validations, labeless, subText, errors }}>
 	<!-- Stays mounted while the list shows: microform forgets a field whose input goes away. -->
 	<input
 		type="file"
@@ -76,6 +78,7 @@
 		<DropArea
 			input={instance}
 			labelledby={`${id}-label`}
+			{describedby}
 			{accept}
 			{multiple}
 			{disabled}

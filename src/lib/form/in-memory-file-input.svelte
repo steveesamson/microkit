@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { describedBy } from '$lib/form/common/field-aria.js';
 	import FormField from '$lib/form/common/form-field.svelte';
 	import Download from '$lib/icons/download.svelte';
 	import DropArea from '$lib/form/common/drop-area.svelte';
@@ -50,6 +51,9 @@
 	let fileInput: HTMLInputElement | undefined = $state(),
 		fileNames: File[] = $state([]);
 	const hasError = $derived(errors[name]);
+	const describedby = $derived(
+		describedBy(id, { subText: maxFileSizeInMB, error: hasError, validations }, true)
+	);
 
 	const onSelect = (e: Event) => {
 			const { files } = e.target as HTMLInputElement;
@@ -79,6 +83,7 @@
 
 <FormField
 	{id}
+	saysRequired
 	{...{ name, label, validations, labeless, errors }}
 	subText={maxFileSizeInMB ? hint : undefined}
 >
@@ -98,6 +103,7 @@
 	<DropArea
 		input={fileInput}
 		labelledby={`${id}-label`}
+		{describedby}
 		{accept}
 		{multiple}
 		invalid={!!hasError}

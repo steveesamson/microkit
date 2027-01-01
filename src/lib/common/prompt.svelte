@@ -14,6 +14,7 @@
 		children
 	} = $props();
 
+	const id = $props.id();
 	let dialog = $state<HTMLDialogElement>();
 	$effect(() => {
 		if (show) {
@@ -29,15 +30,21 @@
 	};
 </script>
 
-<dialog bind:this={dialog} class="modal" onclose={onClose}>
+<dialog
+	bind:this={dialog}
+	class="modal"
+	aria-labelledby={`${id}-title`}
+	aria-describedby={`${id}-text`}
+	onclose={onClose}
+>
 	<!-- Only in: fading out, even while closed, would keep the page this is on until it ends. -->
 	<section class="modal-box bg-base-100 drop-shadow-lg p-0 overflow-visible max-inline-85" in:fade>
 		<QuestionMark
 			class="bg-orange-300 text-white w-17.5 h-17.5 rounded-full mt-[-7%] mx-auto mb-2 p-2"
 		/>
 		<div class="content px-8 pb-4">
-			<header class="font-bold py-2 text-sm">{title}</header>
-			<p class="text-base-content/60 text-sm">
+			<header class="py-2"><h1 class="font-bold text-sm" id={`${id}-title`}>{title}</h1></header>
+			<p class="text-base-content/70 text-sm" id={`${id}-text`}>
 				{@render children()}
 			</p>
 		</div>

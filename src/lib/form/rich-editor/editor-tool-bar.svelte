@@ -26,7 +26,7 @@
 
 <div {...rest} class="myToolbar bg-base-100 rounded-t-box" bind:this={toolbar}>
 	<span class="ql-formats flex flex-row items-center">
-		<select class="ql-header">
+		<select class="ql-header" aria-label="text style">
 			<option value="1"></option>
 			<option value="2"></option>
 			<option value="3"></option>

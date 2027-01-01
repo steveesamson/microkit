@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { fieldBorder } from '$lib/form/common/field-style.js';
+	import { fieldBorder, fieldPlaceholder } from '$lib/form/common/field-style.js';
+	import { fieldAria } from '$lib/form/common/field-aria.js';
 	import { onMount } from 'svelte';
 	import type { PasswordInputProps } from '$lib/types.js';
 	import FormField from './common/form-field.svelte';
@@ -18,6 +19,7 @@
 		value = '',
 		labeless = false,
 		subText,
+		autocomplete = 'off',
 		class: className
 	}: Omit<PasswordInputProps, 'type'> = $props();
 	// Unique per field, so labels find their control even when names repeat on a page.
@@ -41,6 +43,7 @@
 	let ftype = $derived(iconAfter.Icon === EyeBlocked ? 'text' : 'password');
 
 	let hasError = $derived(errors[name]);
+	const aria = $derived(fieldAria(id, { subText, error: hasError, validations }));
 	onMount(() => {
 		if (value) {
 			values[name] = value;
@@ -62,8 +65,9 @@
 			{name}
 			{placeholder}
 			value={values[name]}
-			autocomplete="off"
-			class="input input-lg grow shadow-none"
+			{autocomplete}
+			{...aria}
+			class={['input input-lg grow shadow-none', fieldPlaceholder]}
 			{@attach form({ validateEvent: 'input', validations, label })}
 		/>
 		<FieldIconOrButton icon={iconAfter} action={oniconAfter} />

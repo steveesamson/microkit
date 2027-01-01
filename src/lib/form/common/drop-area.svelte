@@ -14,8 +14,10 @@
 	type Props = {
 		/** The file input this zone stands in for. */
 		input: HTMLInputElement | undefined;
-		/** Id of the field's label: the zone is named by it, then by its own text. */
+		/** Id of the field's label: the zone is named by it, then by all of its own text. */
 		labelledby?: string;
+		/** Ids of what describes the field: its hint and its error. */
+		describedby?: string;
 		accept?: string | null;
 		multiple?: boolean | null;
 		disabled?: boolean | null;
@@ -30,6 +32,7 @@
 	let {
 		input,
 		labelledby,
+		describedby,
 		accept,
 		multiple = false,
 		disabled = false,
@@ -95,7 +98,10 @@
 
 <div
 	role="button"
-	aria-labelledby={labelledby ? `${labelledby} ${textId}` : undefined}
+	aria-labelledby={labelledby
+		? [labelledby, textId, accepted && `${textId}-types`].filter(Boolean).join(' ')
+		: undefined}
+	aria-describedby={describedby}
 	tabindex={disabled ? -1 : 0}
 	aria-disabled={!!disabled}
 	class={[
@@ -119,9 +125,12 @@
 >
 	<span class="flex max-w-full items-center gap-2">
 		<Icon class="h-5 w-5 shrink-0" />
-		<span class="truncate" id={textId}>{text}</span>
+		<span class="min-w-0 wrap-anywhere" id={textId}>{text}</span>
 	</span>
 	{#if accepted}
-		<span class="text-xs text-base-content/60">{accepted}</span>
+		<span
+			class="max-w-full text-center text-xs wrap-anywhere text-base-content/70"
+			id={`${textId}-types`}>{accepted}</span
+		>
 	{/if}
 </div>
