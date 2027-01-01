@@ -50,7 +50,14 @@
 	{/if}
 {/snippet}
 
-<fieldset class={[`fieldset text-left form-field w-full max-w-full mt-4 ${name}`, className]}>
+<!-- The name is prefixed: bare, a field named "status" or "table" would get daisyUI's styles. -->
+<fieldset
+	class={[
+		'fieldset text-left form-field w-full max-w-full mt-4',
+		name && `name_${name}`,
+		className
+	]}
+>
 	<!-- A labeless field keeps its label for screen readers, out of sight. -->
 	{#if group}
 		<legend
